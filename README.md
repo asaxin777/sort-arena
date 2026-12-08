@@ -2,6 +2,10 @@
 
 互動式排序演算法實驗場，依照同資料夾的規劃書實作。以 React、TypeScript、Vite、SVG 和 Web Audio API 製作，無須後端或帳號。
 
+## 線上體驗
+
+開啟 [Sort Arena 線上版](https://asaxin777.github.io/sort-arena/) 即可直接使用，無須安裝或啟動本機伺服器。推送到 `main` 分支後，GitHub Actions 會自動建置並更新網站。
+
 ## 本機啟動
 
 需要 Node.js 20.19+ 或 22.12+（建議使用目前的 LTS 版本）。從 GitHub 下載後，在 PowerShell 執行：
