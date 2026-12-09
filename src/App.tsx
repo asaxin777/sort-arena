@@ -15,6 +15,7 @@ import {
   Info,
   Keyboard,
   Layers3,
+  Palette,
   Pause,
   Play,
   RotateCcw,
@@ -36,6 +37,30 @@ type Status = "idle" | "running" | "paused" | "completed";
 type Source = "both" | Algorithm;
 type Prediction = Algorithm | "tie";
 type DataMode = Distribution | "sorted";
+const THEME_GROUPS = [
+  {
+    label: "色彩主題",
+    options: [
+      { id: "classic", label: "薄荷實驗室" },
+      { id: "coral", label: "珊瑚日落" },
+      { id: "ocean", label: "深海玻璃" },
+    ],
+  },
+  {
+    label: "世界節慶",
+    options: [
+      { id: "lunar-new-year", label: "農曆新年 · 燈籠" },
+      { id: "hanami", label: "日本花見 · 櫻吹雪" },
+      { id: "diwali", label: "排燈節 · 光之盛典" },
+      { id: "holi", label: "侯麗節 · 彩粉" },
+      { id: "mid-autumn", label: "中秋節 · 月色" },
+      { id: "christmas", label: "冬日節慶 · 飛雪" },
+    ],
+  },
+] as const;
+type ThemeId = (typeof THEME_GROUPS)[number]["options"][number]["id"];
+const isThemeId = (value: string): value is ThemeId =>
+  THEME_GROUPS.some((group) => group.options.some((option) => option.id === value));
 type Race = {
   lanes: [Lane, Lane];
   input: number[];
@@ -386,10 +411,18 @@ export default function App() {
   const [sound, setSound] = useState(false);
   const [soundError, setSoundError] = useState("");
   const [volume, setVolume] = useState(25);
+  const [theme, setTheme] = useState<ThemeId>(() => {
+    const saved = window.localStorage.getItem("sort-arena-theme");
+    return saved && isThemeId(saved) ? saved : "classic";
+  });
   const [source, setSource] = useState<Source>("both");
   const sourceRef = useRef(source);
   sourceRef.current = source;
   const [helpOpen, setHelpOpen] = useState(false);
+
+  useEffect(() => {
+    window.localStorage.setItem("sort-arena-theme", theme);
+  }, [theme]);
 
   const commit = useCallback((next: Race) => {
     raceRef.current = next;
@@ -680,7 +713,7 @@ export default function App() {
   const maxSteps = result ? Math.max(...result.lanes.map((l) => l.steps)) : 0;
 
   return (
-    <div className="app-shell">
+    <div className="app-shell" data-theme={theme}>
       <header className="site-header">
         <a
           className="brand"
@@ -769,6 +802,25 @@ export default function App() {
                   <ArrowRight size={13} />
                 </button>
               </div>
+              <label className="theme-control">
+                <Palette size={15} />
+                <span>視覺主題</span>
+                <select
+                  aria-label="視覺主題"
+                  value={theme}
+                  onChange={(event) => setTheme(event.target.value as ThemeId)}
+                >
+                  {THEME_GROUPS.map((group) => (
+                    <optgroup key={group.label} label={group.label}>
+                      {group.options.map((option) => (
+                        <option key={option.id} value={option.id}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ))}
+                </select>
+              </label>
               <div className="data-controls">
                 <label className="distribution-field">
                   資料分布
@@ -1100,6 +1152,16 @@ export default function App() {
                   <span className="toggle-track">
                     <i />
                   </span>
+                </button>
+                <button
+                  className="sound-test-button"
+                  aria-label="測試音效"
+                  title="播放測試音"
+                  disabled={!sound}
+                  onClick={() => audio.current?.preview()}
+                >
+                  <Play size={13} />
+                  測試音效
                 </button>
                 <div className="volume-control">
                   <label htmlFor="volume">音量</label>

@@ -120,9 +120,142 @@ button:disabled:hover {
   color: #d1ffed;
 }
 .app-shell {
+  --theme-bg: #0b1119;
   max-width: 1440px;
   margin: 0 auto;
   padding: 0 48px;
+  position: relative;
+  isolation: isolate;
+}
+.app-shell::before,
+.app-shell::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+.app-shell::before {
+  z-index: -2;
+  background: var(--theme-bg);
+  transition: background 0.6s ease;
+}
+.app-shell::after {
+  z-index: -1;
+  opacity: 0;
+  background-repeat: repeat;
+}
+.app-shell[data-theme="coral"] {
+  --green: #ff9a82;
+  --orange: #ffd18a;
+  --theme-bg: #181014;
+}
+.app-shell[data-theme="ocean"] {
+  --green: #76d9e8;
+  --orange: #82e0ba;
+  --theme-bg: #08171d;
+}
+.app-shell[data-theme="lunar-new-year"] {
+  --green: #ffd166;
+  --orange: #ff8978;
+  --theme-bg: #1c0c13;
+}
+.app-shell[data-theme="hanami"] {
+  --green: #ffa9c3;
+  --orange: #c9efab;
+  --theme-bg: #170f19;
+}
+.app-shell[data-theme="diwali"] {
+  --green: #ffc857;
+  --orange: #ff8a5b;
+  --theme-bg: #17100a;
+}
+.app-shell[data-theme="holi"] {
+  --green: #ff8ed4;
+  --orange: #8be1f5;
+  --theme-bg: #16101c;
+}
+.app-shell[data-theme="mid-autumn"] {
+  --green: #ffd780;
+  --orange: #a9c8ff;
+  --theme-bg: #0d1421;
+}
+.app-shell[data-theme="christmas"] {
+  --green: #8de0bd;
+  --orange: #ff9a8f;
+  --theme-bg: #0c1718;
+}
+.app-shell[data-theme="lunar-new-year"]::after {
+  opacity: 0.75;
+  background-image:
+    radial-gradient(ellipse 16px 21px at 12% 14%, #f4ba4e7a 0 55%, transparent 58%),
+    radial-gradient(ellipse 14px 19px at 79% 31%, #f4ba4e55 0 55%, transparent 58%),
+    radial-gradient(ellipse 13px 18px at 47% 74%, #d9494d44 0 55%, transparent 58%);
+  background-size: 310px 360px, 430px 480px, 370px 400px;
+  animation: lantern-drift 24s linear infinite;
+}
+.app-shell[data-theme="hanami"]::after {
+  opacity: 0.72;
+  background-image:
+    radial-gradient(ellipse 8px 4px at 12% 18%, #ffb5ce88 0 68%, transparent 72%),
+    radial-gradient(ellipse 6px 4px at 72% 42%, #ffd0df77 0 68%, transparent 72%),
+    radial-gradient(ellipse 7px 4px at 38% 83%, #f29ab577 0 68%, transparent 72%);
+  background-size: 170px 230px, 240px 310px, 210px 280px;
+  animation: petal-fall 22s linear infinite;
+}
+.app-shell[data-theme="diwali"]::after {
+  opacity: 0.8;
+  background-image:
+    radial-gradient(circle at 18% 22%, #ffd16699 0 1px, transparent 2px),
+    radial-gradient(circle at 75% 62%, #ff9f4388 0 2px, transparent 3px),
+    radial-gradient(circle at 43% 88%, #fff0a055 0 1px, transparent 2px);
+  background-size: 120px 130px, 180px 170px, 230px 210px;
+  animation: diya-glow 3.8s ease-in-out infinite alternate;
+}
+.app-shell[data-theme="holi"]::after {
+  opacity: 0.5;
+  background-image:
+    linear-gradient(118deg, transparent 47%, #f76ebd55 48% 50%, transparent 52%),
+    linear-gradient(32deg, transparent 46%, #67d7eb55 47% 49%, transparent 51%),
+    linear-gradient(155deg, transparent 48%, #ffd16655 49% 51%, transparent 53%);
+  background-size: 120px 145px, 180px 190px, 230px 220px;
+  animation: color-drift 26s linear infinite;
+}
+.app-shell[data-theme="mid-autumn"]::after {
+  opacity: 0.75;
+  background-image:
+    radial-gradient(circle at 82% 17%, #ffe6a9 0 35px, #ffd78055 36px 54px, transparent 56px),
+    linear-gradient(175deg, transparent 62%, #8399c31a 63% 65%, transparent 66%),
+    radial-gradient(circle at 18% 26%, #e8edff 0 1px, transparent 2px);
+  background-size: 100% 100%, 100% 100%, 170px 150px;
+  animation: moon-clouds 18s ease-in-out infinite alternate;
+}
+.app-shell[data-theme="christmas"]::after {
+  opacity: 0.68;
+  background-image:
+    radial-gradient(circle at 14% 12%, #f3fbffcc 0 1px, transparent 2px),
+    radial-gradient(circle at 68% 34%, #b9e8eccc 0 2px, transparent 3px),
+    radial-gradient(circle at 42% 76%, #ffffff99 0 1px, transparent 2px);
+  background-size: 90px 105px, 150px 180px, 210px 230px;
+  animation: snowfall 16s linear infinite;
+}
+.theme-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  max-width: 100%;
+  margin: -4px 0 15px;
+  color: var(--muted);
+  font-size: 10px;
+}
+.theme-control svg {
+  color: var(--green);
+  flex: 0 0 auto;
+}
+.theme-control select {
+  min-height: 34px;
+  padding: 6px 28px 6px 10px;
+  font-size: 10px;
 }
 .site-header {
   height: 86px;
@@ -733,14 +866,18 @@ main {
   opacity: 0.65;
 }
 .bar-group rect {
-  fill: #5dcaa2;
+  fill: var(--green);
   opacity: 0.85;
   transition:
     fill 0.1s,
-    opacity 0.1s;
+    opacity 0.1s,
+    filter 0.2s,
+    transform 0.2s;
+  transform-box: fill-box;
+  transform-origin: center bottom;
 }
 .bubble .bar-group rect {
-  fill: #e6a17c;
+  fill: var(--orange);
 }
 .bar-group:hover rect {
   opacity: 1;
@@ -757,7 +894,33 @@ main {
   opacity: 1;
 }
 .bubble .bar-group.sorted rect {
-  fill: #ffcca9;
+  fill: color-mix(in srgb, var(--orange) 65%, white);
+}
+.app-shell[data-theme="hanami"] .bar-group.active rect {
+  fill: #fff0a8;
+  filter: drop-shadow(0 0 8px #ff9fc4);
+  animation: petal-pop 0.48s ease-out;
+}
+.app-shell[data-theme="diwali"] .bar-group.active rect,
+.app-shell[data-theme="lunar-new-year"] .bar-group.active rect {
+  fill: #fff1a8;
+  filter: drop-shadow(0 0 10px #ffc857);
+  animation: lantern-flash 0.52s ease-out;
+}
+.app-shell[data-theme="holi"] .bar-group.active rect {
+  fill: #ffe66d;
+  filter: drop-shadow(0 0 7px #ff70c5);
+  animation: holi-bounce 0.42s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.app-shell[data-theme="mid-autumn"] .bar-group.active rect {
+  fill: #fff0b5;
+  filter: drop-shadow(0 0 9px #a9c8ff);
+  animation: moon-lift 0.5s ease-out;
+}
+.app-shell[data-theme="christmas"] .bar-group.active rect {
+  fill: #f3fff8;
+  filter: drop-shadow(0 0 8px #9ce6cf);
+  animation: snow-burst 0.5s ease-out;
 }
 .bar-group.outside rect {
   opacity: 0.35;
@@ -1114,6 +1277,19 @@ main {
   white-space: nowrap;
 }
 .sound-toggle.on {
+  color: var(--green);
+}
+.sound-test-button {
+  padding: 6px 8px;
+  border: 1px solid #354454;
+  border-radius: 5px;
+  background: #15212b;
+  color: #b7c5d2;
+  font-size: 9px;
+  white-space: nowrap;
+}
+.sound-test-button:hover:not(:disabled) {
+  border-color: var(--green);
   color: var(--green);
 }
 .toggle-track {
@@ -1485,8 +1661,18 @@ footer > span:last-child {
 .rules-card {
   padding: 25px;
   display: flex;
+  .theme-control {
+    width: 100%;
+  }
+  .theme-control select {
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+  }
   gap: 16px;
   border: 1px solid var(--border);
+    flex-wrap: wrap;
+    gap: 12px;
   border-radius: 10px;
   background: var(--panel);
   margin-top: 22px;
@@ -1604,6 +1790,39 @@ footer > span:last-child {
     opacity: 0.35;
     box-shadow: 0 0 0 4px #7ce8bf0d;
   }
+}
+@keyframes lantern-drift {
+  to { background-position: 0 360px, 0 480px, 0 400px; }
+}
+@keyframes petal-fall {
+  to { background-position: 45px 460px, -35px 620px, 60px 560px; }
+}
+@keyframes diya-glow {
+  to { opacity: 0.42; background-position: 14px 8px, -20px 24px, 10px -12px; }
+}
+@keyframes color-drift {
+  to { background-position: 120px 145px, -180px 190px, 230px -220px; }
+}
+@keyframes moon-clouds {
+  to { background-position: 0 0, 40px 10px, 35px 25px; }
+}
+@keyframes snowfall {
+  to { background-position: 20px 315px, -35px 540px, 55px 690px; }
+}
+@keyframes petal-pop {
+  50% { transform: scaleX(0.84) scaleY(1.05) rotate(-2deg); }
+}
+@keyframes lantern-flash {
+  45% { transform: scaleY(1.08); }
+}
+@keyframes holi-bounce {
+  45% { transform: scaleX(0.78) scaleY(1.12) rotate(2deg); }
+}
+@keyframes moon-lift {
+  50% { transform: scaleY(1.06); }
+}
+@keyframes snow-burst {
+  50% { transform: scaleX(0.9) scaleY(1.08); }
 }
 .floating-playback {
   position: fixed;

@@ -38,7 +38,7 @@ export class SortAudio {
       if (!this.context || this.context.state === 'closed') {
         this.context = new Context();
         this.master = this.context.createGain();
-        this.master.gain.value = this.volume * 0.22;
+        this.master.gain.value = this.volume * 0.75;
         this.master.connect(this.context.destination);
       }
       if (this.context.state !== 'running') await this.context.resume();
@@ -61,7 +61,7 @@ export class SortAudio {
     try {
       if (this.context && this.master && this.context.state !== 'closed') {
         this.master.gain.setTargetAtTime(
-          this.volume * 0.22,
+          this.volume * 0.75,
           this.context.currentTime,
           0.015,
         );
@@ -101,6 +101,13 @@ export class SortAudio {
     [440, 554.365, 659.255].forEach((frequency, index) => {
       this.tone(frequency, now + index * 0.075, 0.16, source, 'compare', laneIndex);
     });
+  }
+
+  preview(): void {
+    if (!this.enabled || !this.context) return;
+    const now = this.context.currentTime;
+    this.tone(660, now, 0.24, 'both', 'compare', 0);
+    this.tone(880, now + 0.28, 0.32, 'both', 'compare', 0);
   }
 
   /** Silence current and future scheduled notes, without changing the user's setting. */
@@ -157,7 +164,7 @@ export class SortAudio {
       oscillator.type = kind === 'swap' ? 'triangle' : 'sine';
       oscillator.frequency.setValueAtTime(frequency, start);
       gain.gain.setValueAtTime(0, start);
-      gain.gain.linearRampToValueAtTime(0.16, start + 0.006);
+      gain.gain.linearRampToValueAtTime(0.22, start + 0.006);
       gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
       oscillator.connect(gain);
 

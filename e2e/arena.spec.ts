@@ -226,12 +226,22 @@ test('快捷鍵對話框限制 Tab 焦點，Escape 關閉後回到開啟按鈕',
 test('使用者可以開啟音效、調整音量和來源，再靜音而不中斷操作', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
+  await page.evaluate(() => {
+    const nativeStart = OscillatorNode.prototype.start;
+    OscillatorNode.prototype.start = function (...args: Parameters<typeof nativeStart>) {
+      const count = Number(sessionStorage.getItem('sort-audio-starts') ?? '0') + 1;
+      sessionStorage.setItem('sort-audio-starts', String(count));
+      return nativeStart.apply(this, args);
+    };
+  });
   await loadCustom(page);
   await setRange(page.getByLabel('音量', { exact: true }), 12);
   await page.getByLabel('聲音來源', { exact: true }).selectOption('quick');
   const sound = page.getByRole('button', { name: '排序音效' });
   await sound.click();
   await expect(sound).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: '測試音效' }).click();
+  await page.waitForFunction(() => Number(sessionStorage.getItem('sort-audio-starts')) >= 2);
   await page.getByRole('button', { name: '開始競賽' }).click();
   await expect(page.getByRole('region', { name: '競賽結果' })).toBeVisible();
   await page.getByLabel('聲音來源', { exact: true }).selectOption('both');
@@ -240,6 +250,25 @@ test('使用者可以開啟音效、調整音量和來源，再靜音而不中�
   await page.getByRole('button', { name: '重設同一份資料' }).click();
   await expect(page.getByRole('button', { name: '開始競賽' })).toBeEnabled();
   expect(errors).toEqual([]);
+});
+
+test('節慶主題會套用動態背景與對應排序動畫，並記住選擇', async ({ page }) => {
+  await page.getByLabel('視覺主題').selectOption('hanami');
+  await expect(page.locator('.app-shell')).toHaveAttribute('data-theme', 'hanami');
+  await expect.poll(() => page.locator('.app-shell').evaluate(
+    element => getComputedStyle(element, '::after').animationName,
+  )).toBe('petal-fall');
+
+  await loadCustom(page, '3, 2, 1');
+  await setRange(page.getByLabel('播放速度'), 1);
+  await page.getByRole('button', { name: '開始競賽' }).click();
+  await expect.poll(() => page.getByTestId('quick-steps').textContent()).not.toBe('0');
+  await expect.poll(() => page.locator('.lane.quick .bar-group.active rect').first().evaluate(
+    element => getComputedStyle(element).animationName,
+  )).toBe('petal-pop');
+
+  await page.reload();
+  await expect(page.getByLabel('視覺主題')).toHaveValue('hanami');
 });
 
 test('390px 手機版沒有橫向溢出且核心控制可操作', async ({ page }) => {
