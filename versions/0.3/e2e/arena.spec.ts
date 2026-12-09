@@ -255,15 +255,15 @@ test('使用者可以開啟音效、調整音量和來源，再靜音而不中�
 test('節慶主題會套用動態背景與對應排序動畫，並記住選擇', async ({ page }) => {
   await page.getByLabel('視覺主題').selectOption('hanami');
   await expect(page.locator('.app-shell')).toHaveAttribute('data-theme', 'hanami');
-  await expect.poll(() => page.locator('.app-shell').evaluate(
-    element => getComputedStyle(element, '::after').animationName,
-  )).toBe('petal-fall');
+  await expect.poll(() => page.locator('.theme-backdrop svg').first().evaluate(
+    element => getComputedStyle(element).animationName,
+  )).toBe('blossom-drift');
 
   await loadCustom(page, '3, 2, 1');
   await setRange(page.getByLabel('播放速度'), 1);
   await page.getByRole('button', { name: '開始競賽' }).click();
   await expect.poll(() => page.getByTestId('quick-steps').textContent()).not.toBe('0');
-  await expect.poll(() => page.locator('.lane.quick .bar-group.active rect').first().evaluate(
+  await expect.poll(() => page.locator('.lane.quick .bar-group.active .bar-fill').first().evaluate(
     element => getComputedStyle(element).animationName,
   )).toBe('petal-pop');
 
@@ -358,7 +358,7 @@ test('手機首屏可切換主題、選兩種排序並開始 PK', async ({ page 
 
 test('節慶主題會更新背景動畫、競賽長條、按鈕與面板', async ({ page }) => {
   const theme = page.getByLabel('視覺主題');
-  const shell = page.locator('.app-shell');
+  const ornament = page.locator('.theme-backdrop svg').first();
   const start = page.getByRole('button', { name: '開始競賽' });
   const lane = page.locator('.lane').first();
   const buttonColor = () => start.evaluate(element => getComputedStyle(element).backgroundColor);
@@ -368,11 +368,11 @@ test('節慶主題會更新背景動畫、競賽長條、按鈕與面板', async
 
   for (const [id, animation] of [
     ['new-year', 'fireworks-burst'],
-    ['halloween', 'pumpkin-drift'],
+    ['halloween', 'ornament-drift'],
   ]) {
     await theme.selectOption(id);
-    await expect.poll(() => shell.evaluate(element => getComputedStyle(element, '::after').animationName)).toBe(animation);
-    await expect(lane.locator('.bar-pattern').first()).toBeVisible();
+    await expect.poll(() => ornament.evaluate(element => getComputedStyle(element).animationName)).toBe(animation);
+    await expect(lane.locator('.festival-bar').first()).toBeVisible();
     await expect.poll(buttonColor).not.toBe(initialColor);
     await expect.poll(panelBackground).not.toBe(initialPanel);
   }
@@ -384,7 +384,23 @@ test('節慶主題會更新背景動畫、競賽長條、按鈕與面板', async
   await expect(lane.locator('path.bar-pattern').first()).toHaveAttribute('fill', /^url\(#/);
   await expect.poll(() => start.evaluate(element => getComputedStyle(element).backgroundImage)).toContain('repeating-linear-gradient');
 
+  const silhouettes = new Set<string>();
+  for (const id of ['lunar-new-year', 'hanami', 'diwali', 'mid-autumn', 'new-year', 'halloween']) {
+    await theme.selectOption(id);
+    const outline = lane.locator('.festival-bar .bar-fill').first();
+    await expect(outline).toBeVisible();
+    silhouettes.add((await outline.getAttribute('d')) ?? '');
+  }
+  expect(silhouettes.size).toBe(6);
+
+  await theme.selectOption('holi');
+  const colors = await lane.locator('.bar-group .bar-fill').evaluateAll(bars =>
+    bars.slice(0, 6).map(bar => getComputedStyle(bar).fill),
+  );
+  expect(new Set(colors.slice(0, 3)).size).toBe(3);
+  expect(colors.slice(0, 3)).toEqual(colors.slice(3));
+
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await theme.selectOption('new-year');
-  await expect.poll(() => shell.evaluate(element => getComputedStyle(element, '::after').animationName)).toBe('none');
+  await expect.poll(() => ornament.evaluate(element => getComputedStyle(element).animationName)).toBe('none');
 });

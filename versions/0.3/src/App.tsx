@@ -31,6 +31,7 @@ import { ALGORITHMS, ALGORITHM_IDS, generateData, parseCustomData, PSEUDOCODE } 
 import type { Algorithm, Distribution } from "./engine";
 import { advanceLane, createLane, seekLane } from "./player";
 import type { Lane } from "./player";
+import { FESTIVAL_BARS, ThemeBackdrop } from "./themeArt";
 import { SOUND_PRESETS, SortAudio, type SoundPreset } from "./audio";
 
 type Status = "idle" | "running" | "paused" | "completed";
@@ -133,14 +134,7 @@ const BAR_MOTIFS: Partial<Record<ThemeId, string>> = {
   coral: "M0 3 Q3 0 6 3 T12 3 M0 9 Q3 6 6 9 T12 9",
   ocean: "M0 4 Q3 1 6 4 T12 4 M0 9 Q3 6 6 9 T12 9",
   aurora: "M-3 12 Q2 1 10 0 M3 13 Q7 6 15 4",
-  "lunar-new-year": "M6 1 V3 M6 9 V11 M3 4 Q6 1 9 4 V8 Q6 10 3 8 Z",
-  hanami: "M6 9 Q1 7 3 3 Q4 1 6 4 Q9 1 10 4 Q11 7 6 9 Z",
-  diwali: "M2 7 Q6 12 10 7 Z M6 6 Q4 4 6 1 Q8 4 6 6 Z",
-  holi: "M3 3 h.1 M9 8 h.1 M3 10 h.1",
-  "mid-autumn": "M8 2 A4 4 0 1 0 9 9 A5 5 0 0 1 8 2 Z",
   christmas: "M-3 3 L3 -3 M0 12 L12 0 M9 15 L15 9",
-  "new-year": "M6 1 V11 M1 6 H11 M2.5 2.5 L9.5 9.5 M9.5 2.5 L2.5 9.5",
-  halloween: "M6 4 Q10 2 10 7 Q10 10 6 9 Q2 10 2 7 Q2 2 6 4 Z M6 4 V1",
 };
 
 function candyCanePath(x: number, y: number, width: number, height: number): string {
@@ -172,6 +166,7 @@ function LanePanel({
 }) {
   const patternId = useId();
   const motif = BAR_MOTIFS[theme];
+  const shape = FESTIVAL_BARS[theme];
   const [showCode, setShowCode] = useState(false);
   const info = ALGORITHMS[lane.algorithm];
   const quick = lane.algorithm === "quick";
@@ -252,11 +247,18 @@ function LanePanel({
               <g
                 key={i}
                 className={`bar-group ${active ? "active" : ""} ${sorted ? "sorted" : ""} ${pivot ? "pivot" : ""} ${outside ? "outside" : ""}`}
+                data-powder={theme === "holi" ? i % 3 : undefined}
                 onMouseEnter={() => setHover(i)}
               >
                 <title>{`索引 ${i}：${value}${pivot ? " (pivot)" : ""}${sorted ? " (已就位)" : ""}${active ? " (操作中)" : ""}`}</title>
                 {cane ? (
                   <path className="bar-fill" d={cane} />
+                ) : shape ? (
+                  <svg x={x} y={y} width={barWidth} height={height}
+                    viewBox="0 0 24 100" preserveAspectRatio="none" className="festival-bar">
+                    <path className="bar-fill" d={shape.outline} />
+                    <path className="bar-detail" d={shape.details} />
+                  </svg>
                 ) : (
                   <rect className="bar-fill" {...geometry} />
                 )}
@@ -790,6 +792,7 @@ export default function App() {
 
   return (
     <div className="app-shell" data-theme={theme}>
+      <ThemeBackdrop theme={theme} />
       <header className="site-header">
         <a
           className="brand"

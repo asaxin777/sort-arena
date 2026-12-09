@@ -184,59 +184,13 @@ button:disabled:hover {
   --orange: #ff9b9f;
   --theme-bg: #0a1a13;
 }
-.app-shell[data-theme="lunar-new-year"]::after {
-  opacity: 0.75;
-  background-image:
-    radial-gradient(ellipse 16px 21px at 12% 14%, #f4ba4e7a 0 55%, transparent 58%),
-    radial-gradient(ellipse 14px 19px at 79% 31%, #f4ba4e55 0 55%, transparent 58%),
-    radial-gradient(ellipse 13px 18px at 47% 74%, #d9494d44 0 55%, transparent 58%);
-  background-size: 310px 360px, 430px 480px, 370px 400px;
-  animation: lantern-drift 24s linear infinite;
-}
-.app-shell[data-theme="hanami"]::after {
-  opacity: 0.72;
-  background-image:
-    radial-gradient(ellipse 8px 4px at 12% 18%, #ffb5ce88 0 68%, transparent 72%),
-    radial-gradient(ellipse 6px 4px at 72% 42%, #ffd0df77 0 68%, transparent 72%),
-    radial-gradient(ellipse 7px 4px at 38% 83%, #f29ab577 0 68%, transparent 72%);
-  background-size: 170px 230px, 240px 310px, 210px 280px;
-  animation: petal-fall 22s linear infinite;
-}
-.app-shell[data-theme="diwali"]::after {
-  opacity: 0.8;
-  background-image:
-    radial-gradient(circle at 18% 22%, #ffd16699 0 1px, transparent 2px),
-    radial-gradient(circle at 75% 62%, #ff9f4388 0 2px, transparent 3px),
-    radial-gradient(circle at 43% 88%, #fff0a055 0 1px, transparent 2px);
-  background-size: 120px 130px, 180px 170px, 230px 210px;
-  animation: diya-glow 3.8s ease-in-out infinite alternate;
-}
-.app-shell[data-theme="holi"]::after {
-  opacity: 0.5;
-  background-image:
-    linear-gradient(118deg, transparent 47%, #f76ebd55 48% 50%, transparent 52%),
-    linear-gradient(32deg, transparent 46%, #67d7eb55 47% 49%, transparent 51%),
-    linear-gradient(155deg, transparent 48%, #ffd16655 49% 51%, transparent 53%);
-  background-size: 120px 145px, 180px 190px, 230px 220px;
-  animation: color-drift 26s linear infinite;
-}
 .app-shell[data-theme="mid-autumn"]::after {
   opacity: 0.75;
   background-image:
     radial-gradient(circle at 82% 17%, #ffe6a9 0 35px, #ffd78055 36px 54px, transparent 56px),
-    linear-gradient(175deg, transparent 62%, #8399c31a 63% 65%, transparent 66%),
-    radial-gradient(circle at 18% 26%, #e8edff 0 1px, transparent 2px);
-  background-size: 100% 100%, 100% 100%, 170px 150px;
+    linear-gradient(175deg, transparent 62%, #8399c31a 63% 65%, transparent 66%);
+  background-size: 100% 100%;
   animation: moon-clouds 18s ease-in-out infinite alternate;
-}
-.app-shell[data-theme="christmas"]::after {
-  opacity: 0.68;
-  background-image:
-    radial-gradient(circle at 14% 12%, #f3fbffcc 0 1px, transparent 2px),
-    radial-gradient(circle at 68% 34%, #b9e8eccc 0 2px, transparent 3px),
-    radial-gradient(circle at 42% 76%, #ffffff99 0 1px, transparent 2px);
-  background-size: 90px 105px, 150px 180px, 210px 230px;
-  animation: snowfall 16s linear infinite;
 }
 .app-shell[data-theme="aurora"] {
   --green: #8df4dc;
@@ -254,40 +208,69 @@ button:disabled:hover {
   --orange: #f3a6ff;
   --theme-bg: #151028;
 }
-.app-shell[data-theme="new-year"]::after {
-  opacity: 0.7;
-  background:
-    repeating-conic-gradient(from 8deg at 20% 23%, #ffcf76 0deg 2deg, transparent 3deg 21deg) 0 0 / 50% 55% no-repeat,
-    repeating-conic-gradient(from 4deg at 60% 37%, #eea0f6 0deg 2deg, transparent 3deg 24deg) 100% 0 / 55% 100% no-repeat;
-  mask-image:
-    radial-gradient(circle at 10% 12.65%, transparent 9px, black 28px, transparent 95px),
-    radial-gradient(circle at 78% 37%, transparent 12px, black 38px, transparent 115px);
-  animation: fireworks-burst 3.8s ease-out infinite;
-}
 .app-shell[data-theme="halloween"] {
   --green: #ffb16b;
   --orange: #d5b7ff;
   --theme-bg: #1c1022;
 }
-.app-shell[data-theme="halloween"]::after {
-  opacity: 0.7;
-  background:
-    radial-gradient(ellipse at 84% 17%, #ff9d474f, transparent 24%),
-    radial-gradient(ellipse 3px 5px at 55px 47px, #a4c17d 85%, transparent),
-    radial-gradient(ellipse 11px 8px at 55px 56px, #e87532 75%, transparent),
-    radial-gradient(ellipse at 18% 85%, #8b4cc24d, transparent 48%);
-  background-size: 100% 100%, 245px 208px, 245px 208px, 100% 100%;
-  animation: pumpkin-drift 12s ease-in-out infinite alternate;
+.theme-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.theme-backdrop svg {
+  position: absolute;
+  height: auto;
+  opacity: 0.65;
+  color: var(--green);
+  animation: ornament-drift ease-in-out infinite alternate;
+}
+.theme-backdrop svg:nth-child(2n) {
+  color: var(--orange);
+  animation-direction: alternate-reverse;
+}
+.app-shell[data-theme="hanami"] .theme-backdrop svg {
+  animation-name: blossom-drift;
+}
+.app-shell[data-theme="new-year"] .theme-backdrop svg {
+  animation-name: fireworks-burst;
+  animation-direction: normal;
+}
+.app-shell[data-theme="holi"] {
+  --powder-pink: #f76ebd;
+  --powder-blue: #67d7eb;
+  --powder-gold: #ffd166;
+}
+.app-shell[data-theme="mid-autumn"] .theme-backdrop svg {
+  opacity: 0.4;
+  scale: 0.42;
+}
+.app-shell[data-theme="holi"] .theme-backdrop svg {
+  opacity: 0.25;
+}
+.app-shell[data-theme="holi"] .theme-backdrop svg:nth-child(3n + 1) {
+  color: var(--powder-pink);
+}
+.app-shell[data-theme="holi"] .theme-backdrop svg:nth-child(3n + 2) {
+  color: var(--powder-blue);
+}
+.app-shell[data-theme="holi"] .theme-backdrop svg:nth-child(3n) {
+  color: var(--powder-gold);
+}
+@keyframes ornament-drift {
+  from { transform: translate(-9px, -18px) rotate(-9deg); }
+  to { transform: translate(17px, 30px) rotate(12deg); }
+}
+@keyframes blossom-drift {
+  from { transform: translate(-21px, -42px) rotate(-37deg); }
+  to { transform: translate(32px, 65px) rotate(61deg); }
 }
 @keyframes fireworks-burst {
-  0%, 6% { opacity: 0.08; transform: scale(0.9); }
-  25% { opacity: 0.85; }
-  65% { opacity: 0.55; }
-  100% { opacity: 0.08; transform: scale(1.1); }
-}
-@keyframes pumpkin-drift {
-  from { background-position: 0 0, 0 0, 0 0, 0 0; }
-  to { background-position: 0 0, 32px -42px, 32px -42px, 0 0; }
+  0%, 8% { opacity: 0.12; transform: scale(0.4); }
+  27% { opacity: 0.95; transform: scale(1.35); }
+  62%, 100% { opacity: 0.16; transform: scale(1.8); }
 }
 .theme-control {
   display: flex;
@@ -983,6 +966,45 @@ main {
   stroke-width: 2;
   fill: #b193df;
   opacity: 1;
+}
+.festival-bar .bar-fill {
+  vector-effect: non-scaling-stroke;
+}
+.bar-detail {
+  fill: none;
+  stroke: color-mix(in srgb, var(--theme-bg) 85%, var(--orange));
+  stroke-width: 0.85px;
+  vector-effect: non-scaling-stroke;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.bar-group.outside .bar-detail {
+  opacity: 0.27;
+}
+.app-shell[data-theme="lunar-new-year"] .festival-bar .bar-fill {
+  fill: #ec5d68;
+}
+.app-shell[data-theme="lunar-new-year"] .bar-detail {
+  stroke: #ffda83;
+}
+.app-shell[data-theme="lunar-new-year"] .bar-group.pivot .bar-fill {
+  stroke: #d8bbff;
+}
+.app-shell[data-theme="hanami"] .bar-group:not(.active, .pivot) .festival-bar .bar-fill {
+  fill: #f7a6c5;
+}
+.app-shell[data-theme="hanami"] .bar-detail {
+  stroke: #723743;
+}
+.app-shell[data-theme="halloween"] .bar-group:not(.active, .pivot) .festival-bar .bar-fill {
+  fill: #ed8a49;
+}
+.bar-group[data-powder="0"] { --powder-color: var(--powder-pink); }
+.bar-group[data-powder="1"] { --powder-color: var(--powder-blue); }
+.bar-group[data-powder="2"] { --powder-color: var(--powder-gold); }
+.app-shell[data-theme="holi"] .bar-group[data-powder] .bar-fill {
+  fill: var(--powder-color);
 }
 .bar-pattern {
   pointer-events: none;
@@ -1882,23 +1904,8 @@ footer > span:last-child {
     box-shadow: 0 0 0 4px #7ce8bf0d;
   }
 }
-@keyframes lantern-drift {
-  to { background-position: 0 360px, 0 480px, 0 400px; }
-}
-@keyframes petal-fall {
-  to { background-position: 45px 460px, -35px 620px, 60px 560px; }
-}
-@keyframes diya-glow {
-  to { opacity: 0.42; background-position: 14px 8px, -20px 24px, 10px -12px; }
-}
-@keyframes color-drift {
-  to { background-position: 120px 145px, -180px 190px, 230px -220px; }
-}
 @keyframes moon-clouds {
   to { background-position: 0 0, 40px 10px, 35px 25px; }
-}
-@keyframes snowfall {
-  to { background-position: 20px 315px, -35px 540px, 55px 690px; }
 }
 @keyframes petal-pop {
   50% { transform: scaleX(0.84) scaleY(1.05) rotate(-2deg); }
