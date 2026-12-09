@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { buildTape, generateData, parseCustomData, PSEUDOCODE, type Algorithm, type Distribution } from './engine';
+import { ALGORITHM_IDS, buildTape, generateData, parseCustomData, PSEUDOCODE, type Algorithm, type Distribution } from './engine';
 
-const algorithms: Algorithm[] = ['quick', 'bubble'];
+const algorithms: Algorithm[] = [...ALGORITHM_IDS];
 
 function replay(algorithm: Algorithm, input: number[]) {
   const values = [...input];
@@ -22,6 +22,11 @@ function replay(algorithm: Algorithm, input: number[]) {
       expect(sorted.has(a)).toBe(false);
       expect(sorted.has(b)).toBe(false);
       [values[a], values[b]] = [values[b], values[a]];
+    }
+    if (event.type === 'write') {
+      expect(event.index).toBeGreaterThanOrEqual(0);
+      expect(event.index).toBeLessThan(input.length);
+      values[event.index] = event.value;
     }
     if (event.type === 'markSorted') {
       for (const index of event.indices) sorted.add(index);
@@ -67,6 +72,12 @@ describe('operation counting contracts', () => {
   it('exposes the last-pivot Quick Sort worst case without counting self swaps', () => {
     const events = buildTape('quick', [1, 2, 3, 4, 5]);
     expect(events.filter((event) => event.type === 'compare')).toHaveLength(10);
+    expect(events.filter((event) => event.type === 'swap')).toHaveLength(0);
+  });
+
+  it('counts Merge Sort array writes as explicit operations', () => {
+    const events = buildTape('merge', [3, 1, 2]);
+    expect(events.filter((event) => event.type === 'write')).toHaveLength(5);
     expect(events.filter((event) => event.type === 'swap')).toHaveLength(0);
   });
 });

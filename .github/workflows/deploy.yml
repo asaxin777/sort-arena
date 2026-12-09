@@ -20,6 +20,11 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Checkout original 0.1 baseline
+        uses: actions/checkout@v4
+        with:
+          ref: e0f8582460a26ca19448f3d456cee543739b2344
+          path: baseline
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
       - name: Set up Node.js
@@ -27,14 +32,28 @@ jobs:
         with:
           node-version: 22
           cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            baseline/package-lock.json
+      - name: Install original dependencies
+        run: npm ci --prefix baseline
       - name: Install dependencies
         run: npm ci
-      - name: Build
+      - name: Build original 0.1 site
+        run: npm run build --prefix baseline
+      - name: Build 0.2 site
         run: npm run build
+        env:
+          PAGES_BASE: /sort-arena/0.2/
+      - name: Assemble versioned Pages site
+        run: |
+          mkdir -p site/0.2
+          cp -a baseline/dist/. site/
+          cp -a dist/. site/0.2/
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: site
 
   deploy:
     environment:

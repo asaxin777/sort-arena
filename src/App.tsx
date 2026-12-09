@@ -26,7 +26,7 @@ import {
   VolumeX,
   X,
 } from "lucide-react";
-import { generateData, parseCustomData, PSEUDOCODE } from "./engine";
+import { ALGORITHMS, ALGORITHM_IDS, generateData, parseCustomData, PSEUDOCODE } from "./engine";
 import type { Algorithm, Distribution } from "./engine";
 import { advanceLane, createLane, seekLane } from "./player";
 import type { Lane } from "./player";
@@ -73,11 +73,12 @@ const makeRace = (
   input: number[],
   seed: string,
   distribution: string,
+  algorithms: [Algorithm, Algorithm] = ["quick", "bubble"],
 ): Race => ({
   input,
   seed,
   distribution,
-  lanes: [createLane("quick", input), createLane("bubble", input)],
+  lanes: [createLane(algorithms[0], input), createLane(algorithms[1], input)],
   status: "idle",
   tick: 0,
   elapsed: 0,
@@ -100,15 +101,16 @@ function LanePanel({
   originalTime?: number | null;
 }) {
   const [showCode, setShowCode] = useState(false);
+  const info = ALGORITHMS[lane.algorithm];
   const quick = lane.algorithm === "quick";
   const [hover, setHover] = useState<number | null>(null);
   const n = lane.values.length;
   const max = Math.max(...lane.values, 1);
-  const title = quick ? "Quick Sort" : "Bubble Sort";
+  const title = info.name;
   const stateText = lane.done ? "已完成" : replay ? "回放中" : STATUS[status];
   return (
     <section
-      className={`lane ${quick ? "quick" : "bubble"}`}
+      className={`lane ${lane.algorithm}`}
       aria-label={`${title} 競賽面板`}
     >
       <div className="lane-heading">
@@ -120,7 +122,7 @@ function LanePanel({
             <div className="lane-eyebrow">ALGORITHM 0{index + 1}</div>
             <h2>
               {title}
-              <span>{quick ? "快速排序" : "氣泡排序"}</span>
+              <span>{info.chinese}</span>
             </h2>
           </div>
         </div>
@@ -131,13 +133,9 @@ function LanePanel({
       </div>
       <div className="lane-subtitle">
         <span>
-          {quick
-            ? "分而治之 · 末端元素作為 pivot"
-            : "相鄰比較 · 無交換時提早完成"}
+          {info.summary}
         </span>
-        <span className="complexity">
-          {quick ? "O(n log n) 平均" : "O(n²) 平均"}
-        </span>
+        <span className="complexity">{info.complexity}</span>
       </div>
       <div className="chart-wrap">
         <div className="chart-scale">
@@ -229,6 +227,15 @@ function LanePanel({
         </div>
         <div>
           <span>
+            <Code2 size={13} />
+            寫入次數
+          </span>
+          <strong data-testid={`${lane.algorithm}-writes`}>
+            {format(lane.writes)}
+          </strong>
+        </div>
+        <div>
+          <span>
             <Layers3 size={13} />
             操作步數
           </span>
@@ -290,70 +297,40 @@ function LearningNotes() {
       <div className="section-kicker">
         <BookOpen size={15} /> THE FIELD GUIDE
       </div>
-      <h1>從一步交換，理解一個演算法。</h1>
+      <h1>從一步操作，理解排序策略。</h1>
       <p className="learning-intro">
-        勝負只是起點。試著改變資料分布，找出每種策略擅長的場景。
+        勝負只是起點。試著改變資料分布，觀察不同策略如何安排元素。
       </p>
       <div className="learning-grid">
-        <article className="learning-card">
-          <span className="learn-number">01 / DIVIDE & CONQUER</span>
-          <h2>Quick Sort 快速排序</h2>
-          <p>
-            選擇區間最後一個值作為
-            pivot，把較小或相等的值放到左邊，再遞迴處理左右區間。這裡使用 Lomuto
-            partition。
-          </p>
-          <dl>
-            <div>
-              <dt>平均</dt>
-              <dd>O(n log n)</dd>
-            </div>
-            <div>
-              <dt>最差</dt>
-              <dd>O(n²)</dd>
-            </div>
-            <div>
-              <dt>適合觀察</dt>
-              <dd>pivot 如何把問題切小</dd>
-            </div>
-          </dl>
-          <p className="learning-tip">
-            試試「已排序」：末端 pivot 經常無法均分區間，表現可能退化。Quick
-            Sort 並不保證每次獲勝。
-          </p>
-        </article>
-        <article className="learning-card">
-          <span className="learn-number coral">02 / COMPARE & SWAP</span>
-          <h2>Bubble Sort 氣泡排序</h2>
-          <p>
-            依序比較相鄰元素，將較大的值向右交換。每一輪結束後，右端會多一個已就位的元素；整輪沒有交換就提早結束。
-          </p>
-          <dl>
-            <div>
-              <dt>平均／最差</dt>
-              <dd>O(n²)</dd>
-            </div>
-            <div>
-              <dt>最佳</dt>
-              <dd>O(n)</dd>
-            </div>
-            <div>
-              <dt>適合觀察</dt>
-              <dd>已排序尾端如何增長</dd>
-            </div>
-          </dl>
-          <p className="learning-tip">
-            試試「已排序」：只需要 n − 1 次比較、零次交換，即可確認全部完成。
-          </p>
-        </article>
+        {ALGORITHM_IDS.map((id, index) => {
+          const algorithm = ALGORITHMS[id];
+          return (
+            <article className="learning-card" key={id}>
+              <span className={`learn-number ${index % 2 ? "coral" : ""}`}>
+                {String(index + 1).padStart(2, "0")} / SORTING STRATEGY
+              </span>
+              <h2>{algorithm.name} {algorithm.chinese}</h2>
+              <p>{algorithm.summary}</p>
+              <dl>
+                <div>
+                  <dt>時間複雜度</dt>
+                  <dd>{algorithm.complexity}</dd>
+                </div>
+                <div>
+                  <dt>虛擬碼</dt>
+                  <dd>{PSEUDOCODE[id].length} 個步驟</dd>
+                </div>
+              </dl>
+            </article>
+          );
+        })}
       </div>
       <article className="rules-card">
         <Info size={21} />
         <div>
           <h3>這場比賽，究竟在比什麼？</h3>
           <p>
-            兩側使用相同初始資料，每個節拍各播放一次比較或交換。比較只計算元素的大小比較，交換只計算不同索引的交換。操作步數＝比較＋交換，標記
-            pivot 和已就位區域不額外計步。
+            兩側使用相同初始資料，每個節拍各播放一次比較、交換或寫入。比較計算元素大小比較，交換只計算不同索引，寫入計算覆寫陣列。操作步數＝比較＋交換＋寫入，標記 pivot 和已就位區域不額外計步。
           </p>
           <p>
             播放時間包含動畫延遲並排除暫停時間。它用來觀察播放進度，不能作為程式實際執行效能的測量。
@@ -366,7 +343,7 @@ function LearningNotes() {
           三個小實驗
         </h3>
         <p>
-          <b>01</b> 用相同 seed 重跑，改變速度，確認比較與交換次數不變。
+          <b>01</b> 用相同 seed 重跑，改變速度，確認比較、交換與寫入次數不變。
         </p>
         <p>
           <b>02</b> 輸入 <code>3, 2, 1</code>，單步觀察 Bubble Sort 的 3
@@ -419,7 +396,7 @@ export default function App() {
     setRace(next);
   }, []);
   const reset = useCallback(
-    (input?: number[], newSeed?: string, distribution?: string) => {
+    (input?: number[], newSeed?: string, distribution?: string, algorithms?: [Algorithm, Algorithm]) => {
       audio.current?.stop();
       clock.current = { elapsed: 0, accumulator: 0, last: 0 };
       const current = raceRef.current;
@@ -428,6 +405,7 @@ export default function App() {
           input ?? current.input,
           newSeed ?? current.seed,
           distribution ?? current.distribution,
+          algorithms ?? [current.lanes[0].algorithm, current.lanes[1].algorithm],
         ),
       );
       setResult(null);
@@ -455,9 +433,10 @@ export default function App() {
             lane.algorithm,
             lane.lastOperation,
             sourceRef.current,
+            i,
           );
         if (lane.done && !current.lanes[i].done)
-          audio.current?.complete(lane.algorithm, sourceRef.current);
+          audio.current?.complete(lane.algorithm, sourceRef.current, i);
       });
       const completed = lanes.every((lane) => lane.done);
       const next = {
@@ -524,7 +503,7 @@ export default function App() {
         setResult(null);
         setReplay(false);
         commit({
-          ...makeRace(current.input, current.seed, current.distribution),
+          ...makeRace(current.input, current.seed, current.distribution, [current.lanes[0].algorithm, current.lanes[1].algorithm]),
           status: "running",
         });
       } else commit({ ...current, status: "running" });
@@ -642,8 +621,8 @@ export default function App() {
     commit({
       ...raceRef.current,
       lanes: [
-        seekLane("quick", result.input, step),
-        seekLane("bubble", result.input, step),
+        seekLane(result.lanes[0].algorithm, result.input, step),
+        seekLane(result.lanes[1].algorithm, result.input, step),
       ],
       tick: step,
       status: "completed",
@@ -660,14 +639,12 @@ export default function App() {
       prediction: result.prediction,
       reason: result.reason,
       counting:
-        "操作步數 = 比較次數 + 不同索引的交換次數；播放時間不代表實際執行效能。",
+        "操作步數 = 比較次數 + 不同索引的交換次數 + 陣列寫入次數；播放時間不代表實際執行效能。",
       algorithms: result.lanes.map((l) => ({
-        algorithm:
-          l.algorithm === "quick"
-            ? "Quick Sort (Lomuto, last pivot)"
-            : "Bubble Sort (early exit)",
+        algorithm: ALGORITHMS[l.algorithm].name,
         comparisons: l.comparisons,
         swaps: l.swaps,
+        writes: l.writes,
         steps: l.steps,
         playbackTimeMs: l.finishedAt,
         sortedArray: l.values,
@@ -691,15 +668,15 @@ export default function App() {
     ? result.lanes[0].steps === result.lanes[1].steps
       ? "tie"
       : result.lanes[0].steps < result.lanes[1].steps
-        ? "quick"
-        : "bubble"
+        ? result.lanes[0].algorithm
+        : result.lanes[1].algorithm
     : null;
   const winnerName =
     winner === "tie"
       ? "雙方平手"
-      : winner === "quick"
-        ? "Quick Sort 勝出"
-        : "Bubble Sort 勝出";
+      : winner
+        ? `${ALGORITHMS[winner].name} 勝出`
+        : "";
   const maxSteps = result ? Math.max(...result.lanes.map((l) => l.steps)) : 0;
 
   return (
@@ -763,12 +740,12 @@ export default function App() {
                 <h1>
                   讓演算法，<span>跑給你看。</span>
                 </h1>
-                <p>同一份資料，兩種排序策略。看見每一步，也聽見每個數值。</p>
+                <p>同一份資料，任選兩種排序策略。看見每一步，也聽見每個數值。</p>
               </div>
               <div className="intro-tag">
-                <span>QUICK SORT</span>
+                <span>{ALGORITHMS[race.lanes[0].algorithm].name.toUpperCase()}</span>
                 <b>vs.</b>
-                <span>BUBBLE SORT</span>
+                <span>{ALGORITHMS[race.lanes[1].algorithm].name.toUpperCase()}</span>
                 <span className="tag-dot" />
               </div>
             </div>
@@ -893,6 +870,51 @@ export default function App() {
               )}
             </section>
 
+            <section className="algorithm-controls" aria-label="排序法設定">
+              <div className="panel-topline">
+                <h2>
+                  <GitCompareArrows size={16} />
+                  選擇比較組合
+                </h2>
+                <span>共 {ALGORITHM_IDS.length} 種排序法</span>
+              </div>
+              <div className="algorithm-pair">
+                {race.lanes.map((lane, laneIndex) => {
+                  const other = race.lanes[1 - laneIndex].algorithm;
+                  return (
+                    <label key={laneIndex}>
+                      {laneIndex === 0 ? "左側演算法" : "右側演算法"}
+                      <select
+                        aria-label={laneIndex === 0 ? "左側演算法" : "右側演算法"}
+                        value={lane.algorithm}
+                        disabled={race.status !== "idle"}
+                        onChange={(event) => {
+                          const pair: [Algorithm, Algorithm] = [
+                            race.lanes[0].algorithm,
+                            race.lanes[1].algorithm,
+                          ];
+                          pair[laneIndex] = event.target.value as Algorithm;
+                          setPrediction(null);
+                          setReason("");
+                          if (source !== "both" && !pair.includes(source)) {
+                            audio.current?.stop();
+                            setSource("both");
+                          }
+                          reset(undefined, undefined, undefined, pair);
+                        }}
+                      >
+                        {ALGORITHM_IDS.map((id) => (
+                          <option key={id} value={id} disabled={id === other}>
+                            {ALGORITHMS[id].name} · {ALGORITHMS[id].chinese}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  );
+                })}
+              </div>
+            </section>
+
             <section className="prediction-panel" aria-label="賽前預測">
               <div className="prediction-prompt">
                 <span className="sparkle-box">
@@ -904,13 +926,11 @@ export default function App() {
                 </div>
               </div>
               <div className="prediction-options">
-                {(
-                  [
-                    ["quick", "Quick Sort"],
-                    ["bubble", "Bubble Sort"],
-                    ["tie", "平手"],
-                  ] as const
-                ).map(([value, label]) => (
+                {([
+                  [race.lanes[0].algorithm, ALGORITHMS[race.lanes[0].algorithm].name],
+                  [race.lanes[1].algorithm, ALGORITHMS[race.lanes[1].algorithm].name],
+                  ["tie", "平手"],
+                ] as const).map(([value, label]) => (
                   <button
                     key={value}
                     disabled={predictionLocked}
@@ -1108,8 +1128,11 @@ export default function App() {
                     }}
                   >
                     <option value="both">雙側 · 立體聲</option>
-                    <option value="quick">Quick Sort</option>
-                    <option value="bubble">Bubble Sort</option>
+                    {race.lanes.map((lane) => (
+                      <option key={lane.algorithm} value={lane.algorithm}>
+                        {ALGORITHMS[lane.algorithm].name}
+                      </option>
+                    ))}
                   </select>
                 </label>
                 <span className="audio-hint">
@@ -1148,7 +1171,7 @@ export default function App() {
                   {result.lanes.map((l) => (
                     <div key={l.algorithm} className={l.algorithm}>
                       <span>
-                        {l.algorithm === "quick" ? "Quick Sort" : "Bubble Sort"}
+                        {ALGORITHMS[l.algorithm].name}
                       </span>
                       <div className="result-bar-track">
                         <div
@@ -1172,8 +1195,8 @@ export default function App() {
                     : "下次試著在開始前預測勝負。"}{" "}
                   {result.distribution === "已排序" ||
                   result.distribution === "接近排序"
-                    ? "已排序資料能讓 Bubble Sort 提早結束；末端 pivot 的 Quick Sort 則可能產生不均衡分割。"
-                    : "結果會隨資料分布與 pivot 策略改變，試著調整輸入，探索兩種策略的差異。"}
+                    ? "已排序資料會讓部分演算法提早完成，也可能讓固定末端 pivot 的 Quick Sort 退化。"
+                    : "結果會隨資料分布與演算法策略改變，試著調整輸入，探索兩種策略的差異。"}
                 </p>
                 {result.reason && (
                   <p className="prediction-reason">
@@ -1207,7 +1230,7 @@ export default function App() {
                 </span>
                 <div>
                   <div className="section-kicker">A LITTLE EXPERIMENT</div>
-                  <h3>Quick Sort，一定比較快嗎？</h3>
+                  <h3>排序法的快慢，取決於資料嗎？</h3>
                   <p>
                     試試「已排序」資料。當 pivot
                     總是落在區間末端，快速排序也可能遇上它的最差情況。

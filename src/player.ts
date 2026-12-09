@@ -7,6 +7,7 @@ export interface Lane {
   cursor: number;
   comparisons: number;
   swaps: number;
+  writes: number;
   steps: number;
   active: number[];
   sorted: number[];
@@ -16,10 +17,10 @@ export interface Lane {
   message: string;
   done: boolean;
   finishedAt: number | null;
-  lastOperation: 'compare' | 'swap' | null;
+  lastOperation: 'compare' | 'swap' | 'write' | null;
 }
 
-const isOperation = (event: SortEvent) => event.type === 'compare' || event.type === 'swap';
+const isOperation = (event: SortEvent) => event.type === 'compare' || event.type === 'swap' || event.type === 'write';
 
 /** Apply metadata without spending an operation or changing the displayed operation caption. */
 function drainMetadata(lane: Lane, elapsedMs: number, initial: boolean) {
@@ -60,6 +61,7 @@ export function createLane(algorithm: Algorithm, input: readonly number[]): Lane
     cursor: 0,
     comparisons: 0,
     swaps: 0,
+    writes: 0,
     steps: 0,
     active: [],
     sorted: [],
@@ -86,21 +88,24 @@ export function advanceLane(previous: Lane, elapsedMs: number): Lane {
     range: previous.range ? [...previous.range] : null,
   };
   const event = lane.tape[lane.cursor++];
-  if (!event || (event.type !== 'compare' && event.type !== 'swap')) {
+  if (!event || (event.type !== 'compare' && event.type !== 'swap' && event.type !== 'write')) {
     throw new Error('播放序列缺少下一個比較或交換事件。');
   }
 
   lane.steps++;
-  lane.active = [...event.indices];
+  lane.active = event.type === 'write' ? [event.index] : [...event.indices];
   lane.line = event.line;
   lane.message = event.message;
   lane.lastOperation = event.type;
   if (event.type === 'compare') {
     lane.comparisons++;
-  } else {
+  } else if (event.type === 'swap') {
     const [a, b] = event.indices;
     [lane.values[a], lane.values[b]] = [lane.values[b], lane.values[a]];
     lane.swaps++;
+  } else {
+    lane.values[event.index] = event.value;
+    lane.writes++;
   }
   drainMetadata(lane, elapsedMs, false);
   return lane;

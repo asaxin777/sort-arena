@@ -306,6 +306,36 @@ main {
   background: #111a24;
   padding: 18px 23px 21px;
 }
+.algorithm-controls {
+  border: 1px solid var(--border);
+  border-top: 0;
+  border-radius: 0 0 8px 8px;
+  background: #0e1720;
+  padding: 15px 23px 18px;
+  margin: -1px 10px 24px;
+}
+.algorithm-controls .panel-topline {
+  margin-bottom: 12px;
+}
+.algorithm-controls .panel-topline > span {
+  color: var(--muted);
+  font-size: 10px;
+}
+.algorithm-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.algorithm-pair label {
+  display: grid;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 10px;
+}
+.algorithm-pair select {
+  width: 100%;
+  font-size: 11px;
+}
 .panel-topline {
   display: flex;
   justify-content: space-between;
@@ -760,7 +790,7 @@ main {
 }
 .lane-stats {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   padding: 16px 18px;
   border-top: 1px solid var(--border);
   background: #0d151d33;
@@ -1761,6 +1791,12 @@ footer > span:last-child {
     grid-template-columns: 1fr 1fr;
     gap: 17px 25px;
   }
+  .algorithm-controls {
+    padding: 14px 15px 16px;
+  }
+  .algorithm-pair {
+    gap: 10px;
+  }
   .generate-actions {
     justify-content: flex-end;
   }
@@ -1772,6 +1808,16 @@ footer > span:last-child {
   }
   .prediction-panel {
     justify-content: space-between;
+  }
+  .algorithm-controls .panel-topline > span {
+    font-size: 9px;
+  }
+  .algorithm-pair label {
+    font-size: 9px;
+  }
+  .algorithm-pair select {
+    padding: 8px;
+    font-size: 9px;
   }
   .intro-tag {
     display: none;
@@ -2047,7 +2093,8 @@ footer > span:last-child {
     padding: 0 11px;
   }
   .lane-stats span {
-    font-size: 9px;
+    font-size: 8px;
+    gap: 2px;
   }
   .lane-stats span svg {
     display: inline;

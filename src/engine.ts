@@ -1,11 +1,24 @@
-export type Algorithm = 'quick' | 'bubble';
+export const ALGORITHM_IDS = ['quick', 'bubble', 'selection', 'insertion', 'merge', 'heap', 'shell', 'cocktail'] as const;
+export type Algorithm = (typeof ALGORITHM_IDS)[number];
 export type Distribution = 'random' | 'nearly' | 'reversed' | 'duplicates';
+
+export const ALGORITHMS: Record<Algorithm, { name: string; chinese: string; summary: string; complexity: string }> = {
+  quick: { name: 'Quick Sort', chinese: '快速排序', summary: '選擇 pivot 分割區間，再遞迴處理左右兩側。', complexity: 'O(n log n) 平均' },
+  bubble: { name: 'Bubble Sort', chinese: '氣泡排序', summary: '比較相鄰元素，將較大的值逐輪推向尾端。', complexity: 'O(n²) 平均' },
+  selection: { name: 'Selection Sort', chinese: '選擇排序', summary: '每輪找出未排序區間的最小值，放到區間起點。', complexity: 'O(n²)' },
+  insertion: { name: 'Insertion Sort', chinese: '插入排序', summary: '逐一將新元素插入前方已排序的區間。', complexity: 'O(n²) 平均' },
+  merge: { name: 'Merge Sort', chinese: '合併排序', summary: '遞迴切半，再將兩個有序區間合併寫回。', complexity: 'O(n log n)' },
+  heap: { name: 'Heap Sort', chinese: '堆積排序', summary: '建立最大堆積，反覆將最大值移到尾端。', complexity: 'O(n log n)' },
+  shell: { name: 'Shell Sort', chinese: '希爾排序', summary: '逐步縮小間隔，以間隔插入排序整理元素。', complexity: '依間隔序列而異' },
+  cocktail: { name: 'Cocktail Sort', chinese: '雞尾酒排序', summary: '交替由左至右、由右至左比較相鄰元素。', complexity: 'O(n²)' },
+};
 
 type EventDetails = { line: number; message: string };
 
 export type SortEvent = EventDetails & (
   | { type: 'compare'; indices: [number, number] }
   | { type: 'swap'; indices: [number, number] }
+  | { type: 'write'; index: number; value: number }
   | { type: 'pivot'; index: number | null }
   | { type: 'range'; indices: [number, number] }
   | { type: 'markSorted'; indices: number[] }
@@ -34,6 +47,53 @@ export const PSEUDOCODE: Record<Algorithm, string[]> = {
     '      swapped = true',
     '  markSorted(end)',
     '  if !swapped: break',
+    'return sorted',
+  ],
+  selection: [
+    'for start = 0 … length - 2',
+    '  min = start',
+    '  for j = start + 1 … length - 1',
+    '    if values[j] < values[min]: min = j',
+    '  swap(values[start], values[min])',
+    'return sorted',
+  ],
+  insertion: [
+    'for i = 1 … length - 1',
+    '  j = i',
+    '  while j > 0 and values[j - 1] > values[j]',
+    '    swap(values[j - 1], values[j])',
+    '    j = j - 1',
+    'return sorted',
+  ],
+  merge: [
+    'split array into left and right halves',
+    'sort(left); sort(right)',
+    'while both halves have values',
+    '  compare left[i] and right[j]',
+    '  write the smaller value back',
+    'write remaining values back',
+    'return sorted',
+  ],
+  heap: [
+    'build a max heap',
+    'for end = length - 1 … 1',
+    '  swap(values[0], values[end])',
+    '  siftDown(0, end)',
+    'return sorted',
+  ],
+  shell: [
+    'gap = floor(length / 2)',
+    'while gap > 0',
+    '  insertion-sort items gap positions apart',
+    '  gap = floor(gap / 2)',
+    'return sorted',
+  ],
+  cocktail: [
+    'start = 0; end = length - 1',
+    'compare left to right; move maximum right',
+    'end = end - 1',
+    'compare right to left; move minimum left',
+    'start = start + 1; repeat while swapped',
     'return sorted',
   ],
 };
@@ -119,8 +179,173 @@ export function* bubbleSort(input: readonly number[]): Generator<SortEvent> {
   yield { type: 'done', line: 8, message: 'Bubble Sort 排序完成！所有元素皆已就位。' };
 }
 
+export function* selectionSort(input: readonly number[]): Generator<SortEvent> {
+  const values = [...input];
+  for (let start = 0; start < values.length - 1; start++) {
+    let min = start;
+    yield { type: 'range', indices: [start, values.length - 1], line: 0, message: `尋找索引 ${start} 到末端的最小值。` };
+    for (let j = start + 1; j < values.length; j++) {
+      yield { type: 'compare', indices: [j, min], line: 3, message: `比較 ${values[j]} 與目前最小值 ${values[min]}。` };
+      if (values[j] < values[min]) min = j;
+    }
+    if (min !== start) {
+      [values[start], values[min]] = [values[min], values[start]];
+      yield { type: 'swap', indices: [start, min], line: 4, message: `將最小值 ${values[start]} 放到索引 ${start}。` };
+    }
+    yield { type: 'markSorted', indices: [start], line: 4, message: `索引 ${start} 已就位。` };
+  }
+  yield { type: 'markSorted', indices: indexRange(Math.max(0, values.length - 1), values.length - 1), line: 5, message: '所有元素皆已排序。' };
+  yield { type: 'done', line: 5, message: 'Selection Sort 排序完成！' };
+}
+
+export function* insertionSort(input: readonly number[]): Generator<SortEvent> {
+  const values = [...input];
+  for (let i = 1; i < values.length; i++) {
+    yield { type: 'range', indices: [0, i], line: 0, message: `將索引 ${i} 插入前方已排序區間。` };
+    let j = i;
+    while (j > 0) {
+      yield { type: 'compare', indices: [j - 1, j], line: 2, message: `比較相鄰的 ${values[j - 1]} 與 ${values[j]}。` };
+      if (values[j - 1] <= values[j]) break;
+      [values[j - 1], values[j]] = [values[j], values[j - 1]];
+      yield { type: 'swap', indices: [j - 1, j], line: 3, message: `交換相鄰元素，將 ${values[j - 1]} 向左插入。` };
+      j--;
+    }
+  }
+  yield { type: 'markSorted', indices: indexRange(0, values.length - 1), line: 5, message: '所有元素皆已排序。' };
+  yield { type: 'done', line: 5, message: 'Insertion Sort 排序完成！' };
+}
+
+export function* mergeSort(input: readonly number[]): Generator<SortEvent> {
+  const values = [...input];
+  function* sort(start: number, end: number): Generator<SortEvent> {
+    if (end - start < 2) return;
+    const middle = Math.floor((start + end) / 2);
+    yield* sort(start, middle);
+    yield* sort(middle, end);
+    const left = values.slice(start, middle);
+    const right = values.slice(middle, end);
+    yield { type: 'range', indices: [start, end - 1], line: 2, message: `合併索引 ${start} 到 ${end - 1} 的兩個有序區間。` };
+    let i = 0;
+    let j = 0;
+    const merged: number[] = [];
+    while (i < left.length && j < right.length) {
+      yield { type: 'compare', indices: [start + i, middle + j], line: 3, message: `比較左右區間的 ${left[i]} 與 ${right[j]}。` };
+      merged.push(left[i] <= right[j] ? left[i++] : right[j++]);
+    }
+    while (i < left.length) merged.push(left[i++]);
+    while (j < right.length) merged.push(right[j++]);
+    for (let offset = 0; offset < merged.length; offset++) {
+      const value = merged[offset];
+      const target = start + offset;
+      values[target] = value;
+      yield { type: 'write', index: target, value, line: 4, message: `將 ${value} 寫回合併區間。` };
+    }
+  }
+  yield* sort(0, values.length);
+  yield { type: 'markSorted', indices: indexRange(0, values.length - 1), line: 6, message: '合併完成，所有元素皆已排序。' };
+  yield { type: 'done', line: 6, message: 'Merge Sort 排序完成！' };
+}
+
+export function* heapSort(input: readonly number[]): Generator<SortEvent> {
+  const values = [...input];
+  function* siftDown(rootIndex: number, heapSize: number): Generator<SortEvent> {
+    let root = rootIndex;
+    while (2 * root + 1 < heapSize) {
+      const left = 2 * root + 1;
+      const right = left + 1;
+      let largest = root;
+      if (left < heapSize) {
+        yield { type: 'compare', indices: [left, largest], line: 3, message: `比較子節點 ${values[left]} 與 ${values[largest]}。` };
+        if (values[left] > values[largest]) largest = left;
+      }
+      if (right < heapSize) {
+        yield { type: 'compare', indices: [right, largest], line: 3, message: `比較子節點 ${values[right]} 與 ${values[largest]}。` };
+        if (values[right] > values[largest]) largest = right;
+      }
+      if (largest === root) return;
+      [values[root], values[largest]] = [values[largest], values[root]];
+      yield { type: 'swap', indices: [root, largest], line: 3, message: `交換 ${values[largest]} 與 ${values[root]}，維持最大堆積。` };
+      root = largest;
+    }
+  }
+  for (let root = Math.floor(values.length / 2) - 1; root >= 0; root--) yield* siftDown(root, values.length);
+  for (let end = values.length - 1; end > 0; end--) {
+    [values[0], values[end]] = [values[end], values[0]];
+    yield { type: 'swap', indices: [0, end], line: 2, message: `將最大值 ${values[end]} 移到索引 ${end}。` };
+    if (values.length > 0) yield { type: 'markSorted', indices: [end], line: 2, message: `索引 ${end} 已就位。` };
+    yield* siftDown(0, end);
+  }
+  if (values.length) yield { type: 'markSorted', indices: [0], line: 4, message: '堆積排序完成。' };
+  yield { type: 'done', line: 4, message: 'Heap Sort 排序完成！' };
+}
+
+export function* shellSort(input: readonly number[]): Generator<SortEvent> {
+  const values = [...input];
+  for (let gap = Math.floor(values.length / 2); gap > 0; gap = Math.floor(gap / 2)) {
+    yield { type: 'range', indices: [0, values.length - 1], line: 1, message: `使用間隔 ${gap} 整理元素。` };
+    for (let i = gap; i < values.length; i++) {
+      let j = i;
+      while (j >= gap) {
+        yield { type: 'compare', indices: [j - gap, j], line: 2, message: `比較間隔 ${gap} 的 ${values[j - gap]} 與 ${values[j]}。` };
+        if (values[j - gap] <= values[j]) break;
+        [values[j - gap], values[j]] = [values[j], values[j - gap]];
+        yield { type: 'swap', indices: [j - gap, j], line: 2, message: `交換間隔 ${gap} 的元素。` };
+        j -= gap;
+      }
+    }
+  }
+  yield { type: 'markSorted', indices: indexRange(0, values.length - 1), line: 4, message: '所有元素皆已排序。' };
+  yield { type: 'done', line: 4, message: 'Shell Sort 排序完成！' };
+}
+
+export function* cocktailSort(input: readonly number[]): Generator<SortEvent> {
+  const values = [...input];
+  let start = 0;
+  let end = values.length - 1;
+  let swapped = true;
+  while (swapped) {
+    swapped = false;
+    yield { type: 'range', indices: [start, end], line: 1, message: '由左向右推動最大值。' };
+    for (let i = start; i < end; i++) {
+      yield { type: 'compare', indices: [i, i + 1], line: 1, message: `比較相鄰的 ${values[i]} 與 ${values[i + 1]}。` };
+      if (values[i] > values[i + 1]) {
+        [values[i], values[i + 1]] = [values[i + 1], values[i]];
+        swapped = true;
+        yield { type: 'swap', indices: [i, i + 1], line: 1, message: '交換相鄰元素，較大值向右移。' };
+      }
+    }
+    if (values.length > 0) yield { type: 'markSorted', indices: [end], line: 2, message: `索引 ${end} 已就位。` };
+    if (!swapped) break;
+    end--;
+    swapped = false;
+    yield { type: 'range', indices: [start, end], line: 3, message: '由右向左推動最小值。' };
+    for (let i = end; i > start; i--) {
+      yield { type: 'compare', indices: [i - 1, i], line: 3, message: `比較相鄰的 ${values[i - 1]} 與 ${values[i]}。` };
+      if (values[i - 1] > values[i]) {
+        [values[i - 1], values[i]] = [values[i], values[i - 1]];
+        swapped = true;
+        yield { type: 'swap', indices: [i - 1, i], line: 3, message: '交換相鄰元素，較小值向左移。' };
+      }
+    }
+    if (values.length > 0) yield { type: 'markSorted', indices: [start], line: 4, message: `索引 ${start} 已就位。` };
+    start++;
+  }
+  yield { type: 'markSorted', indices: indexRange(start, end), line: 5, message: '中間區間已排序。' };
+  yield { type: 'done', line: 5, message: 'Cocktail Sort 排序完成！' };
+}
+
 export function buildTape(algorithm: Algorithm, input: readonly number[]): SortEvent[] {
-  return Array.from(algorithm === 'quick' ? quickSort(input) : bubbleSort(input));
+  const sorters: Record<Algorithm, (values: readonly number[]) => Generator<SortEvent>> = {
+    quick: quickSort,
+    bubble: bubbleSort,
+    selection: selectionSort,
+    insertion: insertionSort,
+    merge: mergeSort,
+    heap: heapSort,
+    shell: shellSort,
+    cocktail: cocktailSort,
+  };
+  return Array.from(sorters[algorithm](input));
 }
 
 /** FNV-1a seed hash followed by Mulberry32; no Math.random or clock dependence. */

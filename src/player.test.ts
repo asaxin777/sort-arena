@@ -29,6 +29,22 @@ describe('lane playback', () => {
     expect(lane.lastOperation).toBe('swap');
   });
 
+  it('applies Merge Sort writes and includes them in the operation count', () => {
+    let lane = createLane('merge', [2, 1]);
+    lane = advanceLane(lane, 100);
+    expect(lane.comparisons).toBe(1);
+    expect(lane.writes).toBe(0);
+    lane = advanceLane(lane, 200);
+    expect(lane.writes).toBe(1);
+    expect(lane.steps).toBe(2);
+    expect(lane.values).toEqual([1, 1]);
+    lane = advanceLane(lane, 300);
+    expect(lane.writes).toBe(2);
+    expect(lane.steps).toBe(3);
+    expect(lane.values).toEqual([1, 2]);
+    expect(lane.done).toBe(true);
+  });
+
   it('never changes the input, prior lane, or shared tape', () => {
     const input = [3, 2, 1];
     const previous = advanceLane(createLane('bubble', input), 100);

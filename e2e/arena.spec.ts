@@ -29,7 +29,7 @@ async function barHeights(page: Page, index: number) {
 interface ExportedResult {
   initialArray: number[];
   seed: string;
-  algorithms: { algorithm: string; comparisons: number; swaps: number; steps: number; sortedArray: number[] }[];
+  algorithms: { algorithm: string; comparisons: number; swaps: number; writes: number; steps: number; sortedArray: number[] }[];
 }
 
 async function exportedResult(page: Page): Promise<ExportedResult> {
@@ -54,6 +54,27 @@ test('初始雙側資料一致，音效預設關閉，單步需要先暫停', as
   await expect(page.getByTestId('bubble-steps')).toHaveText('0');
   await expect(page.getByRole('button', { name: '單步', exact: true })).toBeDisabled();
   await expect(page.getByRole('button', { name: '排序音效' })).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('可選擇不同排序法，並回放與匯出 Merge Sort 寫入統計', async ({ page }) => {
+  await loadCustom(page, '4, 1, 3');
+  await page.getByLabel('左側演算法').selectOption('merge');
+  await page.getByLabel('右側演算法').selectOption('shell');
+  await expect(page.getByRole('heading', { name: /Merge Sort/ })).toBeVisible();
+  await setRange(page.getByLabel('播放速度'), 60);
+  await page.getByRole('button', { name: '開始競賽' }).click();
+  await expect(page.getByRole('region', { name: '競賽結果' })).toBeVisible();
+  await expect(page.getByTestId('merge-writes')).toHaveText('5');
+  await expect(page.getByTestId('merge-swaps')).toHaveText('0');
+  await expect(page.locator('.bar-chart > title').nth(0)).toHaveText('Merge Sort：1, 3, 4');
+  await expect(page.locator('.bar-chart > title').nth(1)).toHaveText('Shell Sort：1, 3, 4');
+
+  const exported = await exportedResult(page);
+  expect(exported.algorithms.map(algorithm => algorithm.algorithm)).toEqual(['Merge Sort', 'Shell Sort']);
+  await setRange(page.getByLabel('排序回放進度'), 0);
+  await expect(page.getByTestId('merge-writes')).toHaveText('0');
+  await setRange(page.getByLabel('排序回放進度'), Number(await page.getByLabel('排序回放進度').getAttribute('max')));
+  await expect(page.getByTestId('merge-writes')).toHaveText('5');
 });
 
 test('自訂資料驗證、暫停凍結、單步、完成、匯出與靜音回放', async ({ page }) => {
@@ -234,7 +255,7 @@ test('390px 手機版沒有橫向溢出且核心控制可操作', async ({ page 
   await page.getByRole('button', { name: '開始競賽' }).click();
   await expect(page.getByRole('region', { name: '競賽結果' })).toBeVisible();
   await page.getByRole('button', { name: '學習筆記', exact: true }).click();
-  await expect(page.getByRole('heading', { name: '從一步交換，理解一個演算法。' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '從一步操作，理解排序策略。' })).toBeVisible();
   const learningDimensions = await page.evaluate(() => ({
     viewport: document.documentElement.clientWidth,
     document: document.documentElement.scrollWidth,

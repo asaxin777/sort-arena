@@ -1,6 +1,6 @@
-type Algorithm = 'quick' | 'bubble';
+import { ALGORITHM_IDS, type Algorithm } from './engine';
 type SoundSource = 'both' | Algorithm;
-type SoundKind = 'compare' | 'swap';
+type SoundKind = 'compare' | 'swap' | 'write';
 
 interface Voice {
   oscillator: OscillatorNode;
@@ -16,10 +16,9 @@ export class SortAudio {
   private volume = 0.35;
   private generation = 0;
   private voices = new Set<Voice>();
-  private lastPlayed: Record<Algorithm, number> = {
-    quick: -Infinity,
-    bubble: -Infinity,
-  };
+  private lastPlayed: Record<Algorithm, number> = Object.fromEntries(
+    ALGORITHM_IDS.map((algorithm) => [algorithm, -Infinity]),
+  ) as Record<Algorithm, number>;
 
   get enabled(): boolean {
     return this.active && this.context?.state === 'running';
@@ -79,6 +78,7 @@ export class SortAudio {
     algorithm: Algorithm,
     kind: SoundKind,
     source: SoundSource,
+    laneIndex: number,
   ): void {
     if (!this.enabled || (source !== 'both' && source !== algorithm)) return;
     if (![value, min, max].every(Number.isFinite)) return;
@@ -89,24 +89,26 @@ export class SortAudio {
     this.lastPlayed[algorithm] = now;
     const t = max > min ? Math.min(1, Math.max(0, (value - min) / (max - min))) : 0.5;
     const frequency = 220 * Math.pow(4, t);
-    this.tone(frequency, now, kind === 'swap' ? 0.095 : 0.065, algorithm, source, kind);
+    this.tone(frequency, now, kind === 'swap' ? 0.095 : 0.065, source, kind, laneIndex);
   }
 
-  complete(algorithm: Algorithm, source: SoundSource): void {
+  complete(algorithm: Algorithm, source: SoundSource, laneIndex: number): void {
     if (!this.enabled || (source !== 'both' && source !== algorithm)) return;
     const context = this.context;
     if (!context) return;
     const now = context.currentTime;
     // Schedule within Web Audio, rather than timers, so stop() cancels every note.
     [440, 554.365, 659.255].forEach((frequency, index) => {
-      this.tone(frequency, now + index * 0.075, 0.16, algorithm, source, 'compare');
+      this.tone(frequency, now + index * 0.075, 0.16, source, 'compare', laneIndex);
     });
   }
 
   /** Silence current and future scheduled notes, without changing the user's setting. */
   stop(): void {
     for (const voice of [...this.voices]) this.release(voice);
-    this.lastPlayed = { quick: -Infinity, bubble: -Infinity };
+    this.lastPlayed = Object.fromEntries(
+      ALGORITHM_IDS.map((algorithm) => [algorithm, -Infinity]),
+    ) as Record<Algorithm, number>;
   }
 
   disable(): void {
@@ -133,9 +135,9 @@ export class SortAudio {
     frequency: number,
     start: number,
     duration: number,
-    algorithm: Algorithm,
     source: SoundSource,
     kind: SoundKind,
+    laneIndex: number,
   ): void {
     const context = this.context;
     const master = this.master;
@@ -161,7 +163,7 @@ export class SortAudio {
 
       if (typeof context.createStereoPanner === 'function') {
         panner = context.createStereoPanner();
-        panner.pan.value = source === 'both' ? (algorithm === 'quick' ? -0.55 : 0.55) : 0;
+        panner.pan.value = source === 'both' ? (laneIndex === 0 ? -0.55 : 0.55) : 0;
         gain.connect(panner);
         panner.connect(master);
       } else {
