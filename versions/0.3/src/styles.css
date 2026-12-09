@@ -262,6 +262,7 @@ button:disabled:hover {
   mask-image:
     radial-gradient(circle at 10% 12.65%, transparent 9px, black 28px, transparent 95px),
     radial-gradient(circle at 78% 37%, transparent 12px, black 38px, transparent 115px);
+  animation: fireworks-burst 3.8s ease-out infinite;
 }
 .app-shell[data-theme="halloween"] {
   --green: #ffb16b;
@@ -272,7 +273,21 @@ button:disabled:hover {
   opacity: 0.7;
   background:
     radial-gradient(ellipse at 84% 17%, #ff9d474f, transparent 24%),
+    radial-gradient(ellipse 3px 5px at 55px 47px, #a4c17d 85%, transparent),
+    radial-gradient(ellipse 11px 8px at 55px 56px, #e87532 75%, transparent),
     radial-gradient(ellipse at 18% 85%, #8b4cc24d, transparent 48%);
+  background-size: 100% 100%, 245px 208px, 245px 208px, 100% 100%;
+  animation: pumpkin-drift 12s ease-in-out infinite alternate;
+}
+@keyframes fireworks-burst {
+  0%, 6% { opacity: 0.08; transform: scale(0.9); }
+  25% { opacity: 0.85; }
+  65% { opacity: 0.55; }
+  100% { opacity: 0.08; transform: scale(1.1); }
+}
+@keyframes pumpkin-drift {
+  from { background-position: 0 0, 0 0, 0 0, 0 0; }
+  to { background-position: 0 0, 32px -42px, 32px -42px, 0 0; }
 }
 .theme-control {
   display: flex;
@@ -903,7 +918,7 @@ main {
   stroke-dasharray: 3 5;
   opacity: 0.65;
 }
-.bar-group rect {
+.bar-group .bar-fill {
   fill: var(--green);
   opacity: 0.85;
   transition:
@@ -914,60 +929,105 @@ main {
   transform-box: fill-box;
   transform-origin: center bottom;
 }
-.bubble .bar-group rect {
+.bubble .bar-group .bar-fill {
   fill: var(--orange);
 }
-.bar-group:hover rect {
+.bar-group:hover .bar-fill {
   opacity: 1;
   filter: brightness(1.25);
 }
-.bar-group.active rect {
+.bar-group.active .bar-fill {
   fill: #f4de91;
   opacity: 1;
   stroke: #ffecc1;
   stroke-width: 1;
 }
-.bar-group.sorted rect {
+.bar-group.sorted .bar-fill {
   fill: #a5f0d4;
   opacity: 1;
 }
-.bubble .bar-group.sorted rect {
+.bubble .bar-group.sorted .bar-fill {
   fill: color-mix(in srgb, var(--orange) 65%, white);
 }
-.app-shell[data-theme="hanami"] .bar-group.active rect {
+.app-shell[data-theme="hanami"] .bar-group.active .bar-fill {
   fill: #fff0a8;
   filter: drop-shadow(0 0 8px #ff9fc4);
   animation: petal-pop 0.48s ease-out;
 }
-.app-shell[data-theme="diwali"] .bar-group.active rect,
-.app-shell[data-theme="lunar-new-year"] .bar-group.active rect {
+.app-shell[data-theme="diwali"] .bar-group.active .bar-fill,
+.app-shell[data-theme="lunar-new-year"] .bar-group.active .bar-fill {
   fill: #fff1a8;
   filter: drop-shadow(0 0 10px #ffc857);
   animation: lantern-flash 0.52s ease-out;
 }
-.app-shell[data-theme="holi"] .bar-group.active rect {
+.app-shell[data-theme="holi"] .bar-group.active .bar-fill {
   fill: #ffe66d;
   filter: drop-shadow(0 0 7px #ff70c5);
   animation: holi-bounce 0.42s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
-.app-shell[data-theme="mid-autumn"] .bar-group.active rect {
+.app-shell[data-theme="mid-autumn"] .bar-group.active .bar-fill {
   fill: #fff0b5;
   filter: drop-shadow(0 0 9px #a9c8ff);
   animation: moon-lift 0.5s ease-out;
 }
-.app-shell[data-theme="christmas"] .bar-group.active rect {
-  fill: #f3fff8;
+.app-shell[data-theme="christmas"] .bar-group.active .bar-fill {
+  stroke: #ffe88d;
   filter: drop-shadow(0 0 8px #9ce6cf);
   animation: snow-burst 0.5s ease-out;
 }
-.bar-group.outside rect {
+.bar-group.outside .bar-fill {
   opacity: 0.35;
 }
-.bar-group.pivot rect {
+.bar-group.pivot .bar-fill {
   stroke: #d8bbff;
   stroke-width: 2;
   fill: #b193df;
   opacity: 1;
+}
+.bar-pattern {
+  pointer-events: none;
+  opacity: 0.42;
+}
+.bar-motif {
+  fill: none;
+  stroke: color-mix(in srgb, var(--theme-bg) 75%, var(--orange));
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.bar-group.active .bar-pattern,
+.bar-group.pivot .bar-pattern {
+  opacity: 0.25;
+}
+.bar-group.outside .bar-pattern {
+  opacity: 0.13;
+}
+.app-shell[data-theme="christmas"] .bar-group .bar-fill {
+  fill: #fff2df;
+}
+.app-shell[data-theme="christmas"] .bar-motif {
+  stroke: #c92949;
+  stroke-width: 4;
+}
+.app-shell[data-theme="christmas"] .bar-pattern {
+  opacity: 0.92;
+}
+.app-shell[data-theme="christmas"] .bar-group.outside .bar-pattern {
+  opacity: 0.24;
+}
+.app-shell[data-theme="christmas"] .bar-group.pivot .bar-fill {
+  stroke: #a86ced;
+}
+.app-shell[data-theme="christmas"] .bar-group.sorted .bar-fill {
+  stroke: #79e3a6;
+}
+.app-shell[data-theme="new-year"] .bar-group.active .bar-fill {
+  animation: lantern-flash 0.48s ease-out;
+  filter: drop-shadow(0 0 9px var(--orange));
+}
+.app-shell[data-theme="halloween"] .bar-group.active .bar-fill {
+  animation: moon-lift 0.48s ease-out;
+  filter: drop-shadow(0 0 8px var(--green));
 }
 .bar-group text {
   font-size: 8px;
@@ -2633,6 +2693,56 @@ footer > span:last-child {
   .help-dialog p {
     font-size: 11px;
   }
+}
+/* Mix shared surfaces with the selected palette while retaining readable text. */
+.app-shell:not([data-theme="classic"]) {
+  --border: color-mix(in srgb, var(--green) 25%, var(--theme-bg));
+  --theme-panel: color-mix(in srgb, var(--green) 9%, var(--theme-bg));
+  --theme-control: color-mix(in srgb, var(--orange) 16%, var(--theme-bg));
+}
+.app-shell:not([data-theme="classic"]) :is(
+  .data-panel, .algorithm-controls, .prediction-panel, .playback-panel,
+  .lane, .result-panel, .insight-panel, .learning-card, .help-dialog
+) {
+  background: linear-gradient(135deg, var(--theme-panel), var(--theme-bg));
+  border-color: var(--border);
+}
+.app-shell:not([data-theme="classic"]) .lane {
+  border-top-color: var(--green);
+}
+.app-shell:not([data-theme="classic"]) .lane.bubble {
+  border-top-color: var(--orange);
+}
+.app-shell:not([data-theme="classic"]) :is(
+  select, input:not([type="range"]), .audio-controls, .icon-button, .secondary-button,
+  .sound-toggle, .sound-test-button, .prediction-options button:not(.chosen)
+) {
+  background: var(--theme-control);
+  border-color: var(--border);
+}
+.app-shell:not([data-theme="classic"]) :is(.play-button, .apply-button) {
+  background: var(--green);
+  border-color: var(--green);
+  color: var(--theme-bg);
+}
+.app-shell:not([data-theme="classic"]) :is(.play-button, .apply-button):hover:not(:disabled) {
+  background: color-mix(in srgb, var(--green) 77%, white);
+}
+.app-shell:not([data-theme="classic"]) .play-button.is-running {
+  background: var(--theme-control);
+  color: var(--green);
+}
+.app-shell[data-theme="christmas"] :is(.play-button, .apply-button):not(.is-running) {
+  background: repeating-linear-gradient(135deg, #9d203a 0 13px, #ad2943 13px 26px);
+  border-color: #e57b8b;
+  color: #fff6eb;
+}
+.app-shell[data-theme="christmas"] :is(.play-button, .apply-button):hover:not(:disabled):not(.is-running) {
+  background: repeating-linear-gradient(135deg, #a92240 0 13px, #b8304d 13px 26px);
+}
+.app-shell[data-theme="christmas"] .play-button kbd {
+  border-color: #ffffff60;
+  color: inherit;
 }
 @media (prefers-reduced-motion: reduce) {
   *,

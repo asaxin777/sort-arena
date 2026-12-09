@@ -355,3 +355,36 @@ test('手機首屏可切換主題、選兩種排序並開始 PK', async ({ page 
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
   }
 });
+
+test('節慶主題會更新背景動畫、競賽長條、按鈕與面板', async ({ page }) => {
+  const theme = page.getByLabel('視覺主題');
+  const shell = page.locator('.app-shell');
+  const start = page.getByRole('button', { name: '開始競賽' });
+  const lane = page.locator('.lane').first();
+  const buttonColor = () => start.evaluate(element => getComputedStyle(element).backgroundColor);
+  const panelBackground = () => lane.evaluate(element => getComputedStyle(element).backgroundImage);
+  const initialColor = await buttonColor();
+  const initialPanel = await panelBackground();
+
+  for (const [id, animation] of [
+    ['new-year', 'fireworks-burst'],
+    ['halloween', 'pumpkin-drift'],
+  ]) {
+    await theme.selectOption(id);
+    await expect.poll(() => shell.evaluate(element => getComputedStyle(element, '::after').animationName)).toBe(animation);
+    await expect(lane.locator('.bar-pattern').first()).toBeVisible();
+    await expect.poll(buttonColor).not.toBe(initialColor);
+    await expect.poll(panelBackground).not.toBe(initialPanel);
+  }
+
+  await theme.selectOption('christmas');
+  const cane = lane.locator('path.bar-fill').first();
+  await expect(cane).toBeVisible();
+  await expect(cane).toHaveAttribute('d', /A/);
+  await expect(lane.locator('path.bar-pattern').first()).toHaveAttribute('fill', /^url\(#/);
+  await expect.poll(() => start.evaluate(element => getComputedStyle(element).backgroundImage)).toContain('repeating-linear-gradient');
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await theme.selectOption('new-year');
+  await expect.poll(() => shell.evaluate(element => getComputedStyle(element, '::after').animationName)).toBe('none');
+});

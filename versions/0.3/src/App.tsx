@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import {
   ArrowDownUp,
   ArrowRight,
@@ -129,7 +129,32 @@ const makeRace = (
 });
 const INITIAL = generateData(30, "random", "ARENA-2026");
 
+const BAR_MOTIFS: Partial<Record<ThemeId, string>> = {
+  coral: "M0 3 Q3 0 6 3 T12 3 M0 9 Q3 6 6 9 T12 9",
+  ocean: "M0 4 Q3 1 6 4 T12 4 M0 9 Q3 6 6 9 T12 9",
+  aurora: "M-3 12 Q2 1 10 0 M3 13 Q7 6 15 4",
+  "lunar-new-year": "M6 1 V3 M6 9 V11 M3 4 Q6 1 9 4 V8 Q6 10 3 8 Z",
+  hanami: "M6 9 Q1 7 3 3 Q4 1 6 4 Q9 1 10 4 Q11 7 6 9 Z",
+  diwali: "M2 7 Q6 12 10 7 Z M6 6 Q4 4 6 1 Q8 4 6 6 Z",
+  holi: "M3 3 h.1 M9 8 h.1 M3 10 h.1",
+  "mid-autumn": "M8 2 A4 4 0 1 0 9 9 A5 5 0 0 1 8 2 Z",
+  christmas: "M-3 3 L3 -3 M0 12 L12 0 M9 15 L15 9",
+  "new-year": "M6 1 V11 M1 6 H11 M2.5 2.5 L9.5 9.5 M9.5 2.5 L2.5 9.5",
+  halloween: "M6 4 Q10 2 10 7 Q10 10 6 9 Q2 10 2 7 Q2 2 6 4 Z M6 4 V1",
+};
+
+function candyCanePath(x: number, y: number, width: number, height: number): string {
+  const hook = Math.min(width, height / 2);
+  const stem = hook * 0.36;
+  return `M${x} ${y + height} V${y + hook / 2}
+    A${hook / 2} ${hook / 2} 0 0 1 ${x + hook} ${y + hook / 2}
+    V${y + hook * 0.7} H${x + hook - stem} V${y + hook / 2}
+    A${hook / 2 - stem} ${hook / 2 - stem} 0 0 0 ${x + stem} ${y + hook / 2}
+    V${y + height} Z`;
+}
+
 function LanePanel({
+  theme,
   lane,
   status,
   index,
@@ -137,6 +162,7 @@ function LanePanel({
   replay,
   originalTime,
 }: {
+  theme: ThemeId;
   lane: Lane;
   status: Status;
   index: number;
@@ -144,6 +170,8 @@ function LanePanel({
   replay: boolean;
   originalTime?: number | null;
 }) {
+  const patternId = useId();
+  const motif = BAR_MOTIFS[theme];
   const [showCode, setShowCode] = useState(false);
   const info = ALGORITHMS[lane.algorithm];
   const quick = lane.algorithm === "quick";
@@ -195,12 +223,26 @@ function LanePanel({
           onMouseLeave={() => setHover(null)}
         >
           <title>{`${title}：${lane.values.join(", ")}`}</title>
+          {motif && (
+            <defs>
+              <pattern id={patternId} width="12" height="12" patternUnits="userSpaceOnUse">
+                <path className="bar-motif" d={motif} />
+              </pattern>
+            </defs>
+          )}
           {[20, 120, 220].map((y) => (
             <line key={y} x1="0" x2="600" y1={y} y2={y} className="grid-line" />
           ))}
           {lane.values.map((value, i) => {
             const width = 600 / n;
             const height = Math.max(3, (value / max) * 192);
+            const x = i * width + Math.min(2, width * 0.15);
+            const y = 220 - height;
+            const barWidth = Math.max(1, width - Math.min(4, width * 0.3));
+            const geometry = { x, y, width: barWidth, height, rx: Math.min(2, width / 5) };
+            const cane = theme === "christmas" && barWidth >= 8 && height >= 14
+              ? candyCanePath(x, y, barWidth, height)
+              : null;
             const active = lane.active.includes(i) && !lane.done;
             const sorted = lane.sorted.includes(i);
             const pivot = lane.pivot === i && !lane.done;
@@ -213,13 +255,16 @@ function LanePanel({
                 onMouseEnter={() => setHover(i)}
               >
                 <title>{`索引 ${i}：${value}${pivot ? " (pivot)" : ""}${sorted ? " (已就位)" : ""}${active ? " (操作中)" : ""}`}</title>
-                <rect
-                  x={i * width + Math.min(2, width * 0.15)}
-                  y={220 - height}
-                  width={Math.max(1, width - Math.min(4, width * 0.3))}
-                  height={height}
-                  rx={Math.min(2, width / 5)}
-                />
+                {cane ? (
+                  <path className="bar-fill" d={cane} />
+                ) : (
+                  <rect className="bar-fill" {...geometry} />
+                )}
+                {motif && (cane ? (
+                  <path className="bar-pattern" d={cane} fill={`url(#${patternId})`} />
+                ) : (
+                  <rect className="bar-pattern" {...geometry} fill={`url(#${patternId})`} />
+                ))}
                 {pivot && (
                   <path
                     className="pivot-marker"
@@ -930,6 +975,7 @@ export default function App() {
             <div className="race-grid">
               {race.lanes.map((lane, index) => (
                 <LanePanel
+                  theme={theme}
                   key={lane.algorithm}
                   lane={lane}
                   status={race.status}
