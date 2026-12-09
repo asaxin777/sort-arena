@@ -10,7 +10,7 @@
 
 ## 線上體驗
 
-GitHub Pages 保留原版並提供分開網址：[Sort Arena 0.1 原版](https://asaxin777.github.io/sort-arena/) 與 [Sort Arena 0.2](https://asaxin777.github.io/sort-arena/0.2/)。推送到 `main` 分支後，GitHub Actions 會重建兩個版本並分別發布，不會以 0.2 取代根路徑原版。
+GitHub Pages 提供三個版本：[0.1 原版](https://asaxin777.github.io/sort-arena/)、[0.2](https://asaxin777.github.io/sort-arena/0.2/) 與 [0.3](https://asaxin777.github.io/sort-arena/0.3/)。GitHub Actions 會分別建置並發布三個版本。
 
 ## 本機啟動
 
