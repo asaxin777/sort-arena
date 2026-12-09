@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import {
   ArrowDownUp,
   ArrowRight,
@@ -31,7 +31,7 @@ import { ALGORITHMS, ALGORITHM_IDS, generateData, parseCustomData, PSEUDOCODE } 
 import type { Algorithm, Distribution } from "./engine";
 import { advanceLane, createLane, seekLane } from "./player";
 import type { Lane } from "./player";
-import { FESTIVAL_BARS, ThemeBackdrop } from "./themeArt";
+import { FESTIVAL_BARS, ThemeBackdrop, ThemeEmblem } from "./themeArt";
 import { SOUND_PRESETS, SortAudio, type SoundPreset } from "./audio";
 
 type Status = "idle" | "running" | "paused" | "completed";
@@ -167,6 +167,9 @@ function LanePanel({
   const patternId = useId();
   const motif = BAR_MOTIFS[theme];
   const shape = FESTIVAL_BARS[theme];
+  const enamel = shape?.enamel ?? (theme === "christmas" ? ["#cfacb5", "#fff7e4", "#e3bfce"] : null);
+  const enamelId = `${patternId}-enamel`;
+  const powderGloss = theme === "holi";
   const [showCode, setShowCode] = useState(false);
   const info = ALGORITHMS[lane.algorithm];
   const quick = lane.algorithm === "quick";
@@ -212,17 +215,35 @@ function LanePanel({
         </div>
         <svg
           className="bar-chart"
+          style={enamel ? { "--bar-enamel": `url(#${enamelId})`, "--bar-trim": shape?.trim } as CSSProperties : undefined}
           viewBox="0 0 600 250"
           role="img"
           aria-label={`${title} 長條圖，${n} 個元素${lane.done ? "，已完成排序" : ""}`}
           onMouseLeave={() => setHover(null)}
         >
           <title>{`${title}：${lane.values.join(", ")}`}</title>
-          {motif && (
+          {(motif || enamel || powderGloss) && (
             <defs>
-              <pattern id={patternId} width="12" height="12" patternUnits="userSpaceOnUse">
-                <path className="bar-motif" d={motif} />
-              </pattern>
+              {motif && (
+                <pattern id={patternId} width="12" height="12" patternUnits="userSpaceOnUse">
+                  <path className="bar-motif" d={motif} />
+                </pattern>
+              )}
+              {enamel && (
+                <linearGradient id={enamelId}>
+                  <stop offset="0" stopColor={enamel[0]} />
+                  <stop offset=".33" stopColor={enamel[1]} />
+                  <stop offset=".62" stopColor={enamel[1]} />
+                  <stop offset="1" stopColor={enamel[2]} />
+                </linearGradient>
+              )}
+              {powderGloss && (
+                <linearGradient id={enamelId} x2="0" y2="1">
+                  <stop offset="0" stopColor="#fff" stopOpacity=".43" />
+                  <stop offset=".45" stopColor="#fff" stopOpacity=".05" />
+                  <stop offset="1" stopColor="#24132e" stopOpacity=".35" />
+                </linearGradient>
+              )}
             </defs>
           )}
           {[20, 120, 220].map((y) => (
@@ -257,7 +278,15 @@ function LanePanel({
                   <svg x={x} y={y} width={barWidth} height={height}
                     viewBox="0 0 24 100" preserveAspectRatio="none" className="festival-bar">
                     <path className="bar-fill" d={shape.outline} />
-                    <path className="bar-detail" d={shape.details} />
+                    {height >= 8 && (
+                      <>
+                        <path className="bar-sheen" d={shape.highlight} />
+                        <path className="bar-inlay" d={shape.inlay} fill={shape.accent} />
+                        {barWidth >= 7 && height >= 17 && (
+                          <path className="bar-detail" d={shape.details} stroke={shape.ink} />
+                        )}
+                      </>
+                    )}
                   </svg>
                 ) : (
                   <rect className="bar-fill" {...geometry} />
@@ -267,6 +296,7 @@ function LanePanel({
                 ) : (
                   <rect className="bar-pattern" {...geometry} fill={`url(#${patternId})`} />
                 ))}
+                {powderGloss && <rect className="bar-sheen" {...geometry} fill={`url(#${enamelId})`} />}
                 {pivot && (
                   <path
                     className="pivot-marker"
@@ -803,12 +833,18 @@ export default function App() {
           }}
           aria-label="Sort Arena 首頁"
         >
-          <span className="brand-mark">
-            <i />
-            <i />
-            <i />
-            <i />
-          </span>
+          {theme === "classic" ? (
+            <span className="brand-mark" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+              <i />
+            </span>
+          ) : (
+            <span className="brand-mark brand-emblem" data-emblem={theme}>
+              <ThemeEmblem theme={theme} />
+            </span>
+          )}
           <span>
             sort<span className="brand-light">arena</span>
             <span className="brand-period">.</span>

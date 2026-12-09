@@ -2,33 +2,75 @@ import { memo } from "react";
 
 interface BarShape {
   outline: string;
+  highlight: string;
+  inlay: string;
   details: string;
+  enamel: readonly [string, string, string];
+  trim: string;
+  accent: string;
+  ink: string;
 }
 
 export const FESTIVAL_BARS: Partial<Record<string, BarShape>> = {
   "lunar-new-year": {
-    outline: "M10 0H14V9H18V15C26 22 26 74 18 81V87H14V100H10V87H6V81C-2 74 -2 22 6 15V9H10Z",
-    details: "M6 15H18M6 81H18M9 18C4 34 4 62 9 78M12 18V78M15 18C20 34 20 62 15 78",
+    outline: "M11 0H13V10H19V17C25 24 25 68 19 78V85H14V90H16V96L12 100L8 96V90H10V85H5V78C-1 68-1 24 5 17V10H11Z",
+    highlight: "M5 20C1 33 2 63 6 75L9 75C5 61 5 33 9 20Z",
+    inlay: "M5 11H19V17H5ZM5 78H19V85H5ZM11 87H13V92H15V96L12 100L9 96V92H11Z",
+    details: "M9 19C6 33 6 61 9 76M15 19C18 33 18 61 15 76M12 20V31M12 65V75M12 35L17 48L12 61L7 48Z",
+    enamel: ["#721e40", "#ff654e", "#a92944"],
+    trim: "#ffdc77",
+    accent: "#ffe2a0",
+    ink: "#ffdc91",
   },
   hanami: {
-    outline: "M10 100V57C6 62 2 58 1 49Q-1 41 3 35Q-1 21 5 16Q4 4 12 0Q20 4 19 16Q25 22 21 35Q25 42 23 49C22 58 18 62 14 57V100Z",
-    details: "M12 94V28M12 48L5 35M12 58L19 43M8 16L10 20L7 24M15 12L17 17L14 21",
+    outline: "M8 100L10 73L9 62Q3 66 2 54Q-1 49 1 40Q0 34 3 30Q1 23 5 18Q4 12 7 8Q8 3 12 0Q16 3 17 8Q20 10 19 18Q23 22 21 30Q24 33 23 40Q25 49 22 54Q21 66 15 62L14 73L16 100Z",
+    highlight: "M2 45Q2 29 7 21Q6 11 12 3Q17 11 15 18Q13 13 11 22Q8 32 7 46Q5 53 2 45Z",
+    inlay: "M8 100L11 77L10 59L5 40L10 48L11 36L12 15L13 36L13 54L19 41L15 62L13 77L16 100Z",
+    details: "M5 26l2-5 2 5-2 4ZM16 15l2 4-2 5-2-5ZM17 32l2-4 2 4-2 5ZM4 49l2-5 2 5-2 5ZM17 53l2-4 2 4-2 5Z",
+    enamel: ["#ad466f", "#ffbdd8", "#c75489"],
+    trim: "#ffe0ec",
+    accent: "#8a4554",
+    ink: "#fff0d9",
   },
   diwali: {
-    outline: "M12 0C13 12 21 13 19 24Q18 31 13 31V35H21V94Q21 100 12 100Q3 100 3 94V35H11V31Q4 29 5 22Q6 15 12 0Z",
-    details: "M12 11Q14 18 16 22Q15 27 12 28Q9 27 9 23ZM4 40Q12 48 20 40M7 47V89M17 53V94",
+    outline: "M12 0C13 10 21 13 20 22Q19 29 14 31V37Q18 36 21 39V94Q21 100 12 100Q3 100 3 94V39Q6 36 10 37V31Q4 28 4 22Q5 13 12 0Z",
+    highlight: "M5 43Q7 45 8 44V94L5 92Z",
+    inlay: "M12 0C13 10 21 13 20 22Q19 30 12 31Q5 29 4 22Q5 13 12 0ZM13 39Q17 38 20 40V58Q18 62 17 57L16 48Q15 51 14 47Z",
+    details: "M12 11Q18 22 12 27Q7 23 12 11ZM12 27V38M5 42Q11 49 19 42M7 88Q12 92 17 88",
+    enamel: ["#bc6643", "#fff0cb", "#d8a36b"],
+    trim: "#ffe5a2",
+    accent: "#ff9d32",
+    ink: "#fff4bd",
   },
   "mid-autumn": {
     outline: "M4 9Q3 0 7 0H17Q21 0 20 9Q25 12 22 23Q26 30 22 37Q26 45 22 52Q26 60 22 67Q26 75 22 82Q25 92 20 93Q20 100 16 100H8Q4 100 4 93Q-1 92 2 82Q-2 75 2 67Q-2 60 2 52Q-2 45 2 37Q-2 30 2 23Q-1 12 4 9Z",
-    details: "M7 12H17V88H7ZM12 23L16 33L12 43L8 33ZM12 58L16 68L12 78L8 68Z",
+    highlight: "M5 13Q7 5 11 5L9 10Q5 38 5 70L3 77Q1 49 5 13Z",
+    inlay: "M7 10H17Q19 10 19 16V85Q19 90 17 90H7Q5 90 5 85V16Q5 10 7 10Z",
+    details: "M8 10H16Q19 10 19 17V83Q19 90 16 90H8Q5 90 5 83V17Q5 10 8 10ZM12 24Q16 31 17 38Q17 46 12 51Q7 46 7 38Q8 31 12 24ZM12 31V44M10 38H14M12 61L15 68L12 75L9 68Z",
+    enamel: ["#743b26", "#ffc979", "#b26835"],
+    trim: "#ffdc9a",
+    accent: "#bf733d",
+    ink: "#ffe09f",
   },
   "new-year": {
-    outline: "M12 0L23 20H20V65L24 79L16 75H14V100H10V75H8L0 79L4 65V20H1Z",
-    details: "M4 20H20M5 30L19 42M5 45L19 57M4 65H20M12 76V94",
+    outline: "M12 0L23 18Q25 20 21 23H19V65L24 77V82L15 77H13V90Q14 94 12 100Q9 96 11 91V77H9L0 82V77L5 65V23H3Q-1 20 1 18Z",
+    highlight: "M7 25L9 23V64L7 70Z",
+    inlay: "M12 0L23 18Q25 20 21 23H3Q-1 20 1 18ZM5 30L19 43V48L5 35ZM5 50L19 63V68L5 55ZM11 85H13V90Q14 94 12 100Q9 96 11 91Z",
+    details: "M4 19H20M6 69H18M12 5L17 16M12 72V80",
+    enamel: ["#403485", "#ac99ff", "#6147ae"],
+    trim: "#f8d49b",
+    accent: "#ffd078",
+    ink: "#fff2bc",
   },
   halloween: {
-    outline: "M11 0H16L14 12C22 7 24 23 24 48C24 83 21 100 12 100S0 83 0 48C0 23 2 7 10 12Z",
-    details: "M10 13C3 29 4 81 10 95M14 13C21 29 20 81 14 95M12 20V87",
+    outline: "M10 0H16L14 13C22 8 24 25 24 48C24 77 22 97 16 98Q12 102 8 98C2 97 0 77 0 48C0 25 2 8 10 13Z",
+    highlight: "M8 16C3 26 2 50 5 72L7 76C5 50 6 28 10 16Z",
+    inlay: "M10 0H16L14 14H10ZM5 44L9 33L10 45ZM14 45L15 33L19 44ZM6 53L10 57L12 53L15 57L18 52L16 65H8Z",
+    details: "M9 16C4 27 4 81 9 94M15 16C20 27 20 81 15 94M12 21V30M12 73V93",
+    enamel: ["#a13e24", "#ffbb5d", "#df592a"],
+    trim: "#ffc583",
+    accent: "#4d252c",
+    ink: "#99502f",
   },
 };
 
@@ -62,6 +104,26 @@ const DECOR = {
   christmas: <path d="M24 3v42M6 13l36 22M6 35l36-22M17 7l7 7 7-7m-14 34 7-7 7 7M7 20l9-2-2-9m20 30-2-9 9-2M7 28l9 2-2 9m20-30-2 9 9 2"
     stroke="currentColor" strokeWidth="2" strokeLinecap="round" fill="none" />,
 };
+
+const BRAND_EMBLEMS = {
+  ...DECOR,
+  coral: <path d="M5 32h38v7H5zM9 27a15 15 0 0 1 30 0Z" fill="#ff947c"
+    stroke="#ffe0a8" strokeWidth="2" strokeLinejoin="round" />,
+  ocean: <path d="M3 26c10 0 10-12 19-12 8 0 9 9 17 9h6v11h-7c-9 0-11-8-17-8-7 0-8 10-18 10z"
+    fill="#76e1ee" stroke="#d3fff9" strokeWidth="2" strokeLinejoin="round" />,
+  aurora: <path d="M6 37C14 16 31 7 42 9C30 16 24 31 17 39ZM19 38C30 26 37 25 44 24C37 30 34 35 30 39Z"
+    fill="#9ae9d9" stroke="#dbbaff" strokeWidth="2" strokeLinejoin="round" />,
+  "mid-autumn": <path d="M29 6a18 18 0 1 0 12 26A16 16 0 0 1 29 6Z" fill="#ffda85" stroke="#fff0b4" strokeWidth="2" />,
+};
+
+export function ThemeEmblem({ theme }: { theme: string }) {
+  if (!Object.hasOwn(BRAND_EMBLEMS, theme)) return null;
+  return (
+    <svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+      {BRAND_EMBLEMS[theme as keyof typeof BRAND_EMBLEMS]}
+    </svg>
+  );
+}
 
 const DECOR_POSITIONS = [
   [8, 14, 34, 18, -3], [87, 9, 45, 26, -14], [35, 26, 17, 21, -8],

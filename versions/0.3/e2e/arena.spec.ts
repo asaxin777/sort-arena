@@ -404,3 +404,45 @@ test('節慶主題會更新背景動畫、競賽長條、按鈕與面板', async
   await theme.selectOption('new-year');
   await expect.poll(() => ornament.evaluate(element => getComputedStyle(element).animationName)).toBe('none');
 });
+
+test('主題圖示、按鈕裝飾與面板積雪在手機首屏同時顯示', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 555 });
+  const theme = page.getByLabel('視覺主題');
+  const brand = page.getByRole('link', { name: 'Sort Arena 首頁' });
+  const start = page.getByRole('button', { name: '開始競賽' });
+  const panel = page.getByRole('region', { name: '排序法設定' });
+
+  await theme.selectOption('halloween');
+  await expect(brand.locator('.brand-emblem svg')).toBeVisible();
+  await expect(brand.locator('.brand-emblem')).toHaveAttribute('data-emblem', 'halloween');
+  const decorations = await Promise.all([
+    start,
+    page.getByRole('button', { name: '重設同一份資料' }),
+  ].map(button => button.evaluate(element => getComputedStyle(element, '::after').maskImage)));
+  expect(decorations[0]).toContain('data:image/svg+xml');
+  expect(decorations[1]).toBe(decorations[0]);
+  const artwork = page.locator('.festival-bar').first();
+  await expect(artwork.locator('.bar-inlay')).toBeVisible();
+  await expect.poll(() => artwork.locator('.bar-fill').evaluate(element => getComputedStyle(element).fill))
+    .toMatch(/^url\(/);
+
+  await theme.selectOption('christmas');
+  await expect(brand.locator('.brand-emblem')).toHaveAttribute('data-emblem', 'christmas');
+  const snow = await panel.evaluate(element => {
+    const topEdge = getComputedStyle(element, '::before');
+    return { image: topEdge.backgroundImage, pointerEvents: topEdge.pointerEvents };
+  });
+  expect(snow.image).toContain('data:image/svg+xml');
+  expect(snow.pointerEvents).toBe('none');
+  for (const control of [theme, page.getByLabel('左側演算法'), page.getByLabel('右側演算法'), start]) {
+    await expect(control).toBeInViewport({ ratio: 1 });
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  const [brandBox, themeBox] = await Promise.all([brand.boundingBox(), theme.boundingBox()]);
+  expect(brandBox!.x + brandBox!.width).toBeLessThan(themeBox!.x);
+  await start.click();
+  await expect(page.getByRole('button', { name: '暫停競賽' })).toBeVisible();
+
+  await theme.selectOption('classic');
+  await expect(brand.locator('.brand-emblem')).toHaveCount(0);
+});
