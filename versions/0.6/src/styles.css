@@ -227,6 +227,10 @@ button:disabled:hover {
   color: var(--green);
   animation: ornament-drift ease-in-out infinite alternate;
 }
+.app-shell:has(.video-studio[open][data-recording="true"])::after,
+.app-shell:has(.video-studio[open][data-recording="true"]) .theme-backdrop * {
+  animation-play-state: paused;
+}
 .theme-backdrop svg:nth-child(2n) {
   color: var(--orange);
   animation-direction: alternate-reverse;

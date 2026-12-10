@@ -34,6 +34,7 @@ export function VideoStudio({ entries, seed, chart, sound, preset, volume, onClo
   const [error, setError] = useState("");
   const supported = canRecordVideo();
   const busy = progress !== null;
+  const finalizing = progress === 1;
   const rawSeconds = lengthPreset === "custom" ? manualSeconds.trim() : lengthPreset;
   const seconds = Number(rawSeconds);
   const validSeconds = /^\d+$/.test(rawSeconds) && seconds >= 1 && seconds <= 30;
@@ -86,7 +87,7 @@ export function VideoStudio({ entries, seed, chart, sound, preset, volume, onClo
   }
 
   return (
-    <dialog ref={dialog} className="video-studio" aria-labelledby="video-title" onClose={onClose}>
+    <dialog ref={dialog} className="video-studio" data-recording={busy} aria-labelledby="video-title" onClose={onClose}>
       <header>
         <h2 id="video-title"><Film size={20} /> {t("影片工作室")}</h2>
         <button className="icon-button" aria-label={t("關閉影片工作室")} onClick={() => dialog.current?.close()}>
@@ -151,8 +152,8 @@ export function VideoStudio({ entries, seed, chart, sound, preset, volume, onClo
       </div>}
       {busy && (
         <div className="video-progress" role="status" aria-live="off">
-          <progress value={progress} max={1} aria-label={t("影片生成進度")} />
-          <span>{Math.round(progress * 100)}%</span>
+          <progress value={finalizing ? undefined : progress} max={1} aria-label={t("影片生成進度")} />
+          <span>{finalizing ? t("編碼收尾中…") : `${Math.round(progress * 100)}%`}</span>
         </div>
       )}
       {!supported && <p role="status">{t("這個瀏覽器目前無法生成影片。")}</p>}

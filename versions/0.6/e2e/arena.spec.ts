@@ -557,6 +557,49 @@ test('影片工作室可生成含音效的直式影片並下載', async ({ page 
   await expect(page.getByRole('button', { name: '開始競賽' })).toBeVisible();
 });
 
+test('節慶高畫素影片在 CPU 降速時仍能完成編碼並保留尾幀', async ({ page }) => {
+  await page.getByLabel('視覺主題').selectOption('christmas');
+  await loadCustom(page, Array.from({ length: 100 }, (_, index) => 100 - index).join(', '));
+  await page.evaluate(() => {
+    const nativeStop = MediaRecorder.prototype.stop;
+    MediaRecorder.prototype.stop = function () {
+      window.setTimeout(() => nativeStop.call(this), 700);
+    };
+  });
+  const session = await page.context().newCDPSession(page);
+  await session.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+
+  await page.getByRole('button', { name: '影片生成', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: '影片工作室' });
+  await dialog.getByLabel('影片長度').selectOption('3');
+  await dialog.getByRole('button', { name: '生成影片', exact: true }).click();
+  const ornament = page.locator('.theme-backdrop svg').first();
+  await expect(ornament).toHaveCSS('animation-play-state', 'paused');
+  await expect(dialog.getByText('編碼收尾中…')).toBeVisible({ timeout: 12000 });
+  await expect(dialog.getByRole('link', { name: '下載影片' })).toBeVisible({ timeout: 12000 });
+  await expect(ornament).toHaveCSS('animation-play-state', 'running');
+  await session.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+
+  const finalFrame = await dialog.locator('video').evaluate(async element => {
+    const video = element as HTMLVideoElement;
+    video.muted = true;
+    const ended = new Promise<void>(resolve => video.addEventListener('ended', () => resolve(), { once: true }));
+    await video.play();
+    await ended;
+    const sample = document.createElement('canvas');
+    sample.width = video.videoWidth;
+    sample.height = video.videoHeight;
+    const context = sample.getContext('2d')!;
+    context.drawImage(video, 0, 0);
+    // This point on the progress strip only fills when the race is almost complete.
+    const [, green] = context.getImageData(660, 1224, 1, 1).data;
+    return { width: video.videoWidth, duration: video.currentTime, green };
+  });
+  expect(finalFrame.width).toBe(720);
+  expect(finalFrame.duration).toBeGreaterThan(2.5);
+  expect(finalFrame.green).toBeGreaterThan(150);
+});
+
 test('分布矩陣一次比較八種演算法與四種資料分布', async ({ page }) => {
   await page.getByRole('button', { name: '分布矩陣' }).click();
   const matrix = page.getByRole('region', { name: '演算法資料分布比較矩陣' });
@@ -764,7 +807,7 @@ test('首屏有版本更新，各版本逐條顯示功能並可關閉', async ({
   await expect(rows).toHaveCount(6);
   for (const [index, row] of (await rows.all()).entries()) {
     await expect(row.locator('.version-label')).toHaveText('0.' + (6 - index));
-    await expect(row.locator('.version-changes > li')).toHaveCount([13, 6, 9, 6, 6, 6][index]);
+    await expect(row.locator('.version-changes > li')).toHaveCount([14, 6, 9, 6, 6, 6][index]);
   }
   await expect(dialog.getByRole('link', { name: '開啟版本 0.5' })).toHaveAttribute('href', /\/0\.5\/$/);
   await expect(dialog.getByRole('link', { name: '開啟版本 0.4' })).toHaveAttribute('href', /\/0\.4\/$/);

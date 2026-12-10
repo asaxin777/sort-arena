@@ -321,4 +321,8 @@ export const additionalTranslations: Record<string, readonly [string, string, st
   "步驟 {number}": ["STEP {number}", "ステップ {number}", "चरण {number}"],
   "為好奇心而做": ["BUILT FOR CURIOSITY", "好奇心のために", "जिज्ञासा के लिए"],
   "排序演算法實驗場": ["Sorting Algorithm Lab", "ソートアルゴリズム実験室", "सॉर्टिंग एल्गोरिदम लैब"],
+  "編碼收尾中…": ["Finalizing video…", "動画を仕上げ中…", "वीडियो को अंतिम रूप दिया जा रहा है…"],
+  "影片編碼逾時，請試用較低畫素或切換影片格式。": ["Video encoding timed out. Try a lower resolution or a different format.", "動画のエンコードが時間切れです。解像度を下げるか別の形式をお試しください。", "वीडियो एन्कोडिंग का समय समाप्त हुआ। कम रिज़ॉल्यूशन या दूसरा प्रारूप आज़माएँ।"],
+  "錄影提前中斷，請再試一次。": ["Recording ended early. Try again.", "録画が途中で終了しました。再試行してください。", "रिकॉर्डिंग समय से पहले बंद हो गई। फिर कोशिश करें।"],
+  "改善節慶主題錄影效能，顯示編碼收尾進度。": ["Improved festival recording performance and added an encoding status.", "季節テーマの録画を軽くし、エンコードの状況を表示。", "त्योहार थीम की रिकॉर्डिंग बेहतर की और एन्कोडिंग की स्थिति दिखाई।"],
 };

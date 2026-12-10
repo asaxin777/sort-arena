@@ -23,6 +23,10 @@ export type VideoSettings = {
   volume: number;
 };
 
+const RECORDING_FPS = 30;
+const FRAME_INTERVAL = 1000 / RECORDING_FPS;
+const FINALIZE_TIMEOUT = 12_000;
+
 type Recording = { blob: Blob; extension: "mp4" | "webm" };
 
 export function canRecordVideo(): boolean {
@@ -53,22 +57,66 @@ function makeRecorder(stream: MediaStream, format: VideoFormat, resolution: Vide
   return new MediaRecorder(stream, { videoBitsPerSecond });
 }
 
-function makeFestivalBrush(theme: string | undefined) {
+type FestivalBrush = (ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, color: string) => void;
+
+function cacheFestivalBars(paint: FestivalBrush): FestivalBrush {
+  const sprites = new Map<string, HTMLCanvasElement>();
+  const padding = 2;
+  return (ctx, x, y, w, h, color) => {
+    // Active bars keep their original color and shadow.
+    if (ctx.shadowBlur > 0) {
+      paint(ctx, x, y, w, h, color);
+      return;
+    }
+    const transform = ctx.getTransform();
+    const pixelWidth = Math.ceil(w * transform.a);
+    const pixelHeight = Math.ceil(h * transform.d);
+    const key = `${w}:${h}:${pixelWidth}:${pixelHeight}`;
+    let sprite = sprites.get(key);
+    if (!sprite) {
+      if (sprites.size >= 256) {
+        paint(ctx, x, y, w, h, color);
+        return;
+      }
+      sprite = document.createElement("canvas");
+      sprite.width = pixelWidth + padding * 2;
+      sprite.height = pixelHeight + padding * 2;
+      const surface = sprite.getContext("2d");
+      if (!surface) {
+        paint(ctx, x, y, w, h, color);
+        return;
+      }
+      surface.setTransform(pixelWidth / w, 0, 0, pixelHeight / h, padding, padding);
+      paint(surface, 0, 0, w, h, color);
+      sprites.set(key, sprite);
+    }
+    // The margin preserves strokes extending slightly outside the bar outline.
+    const marginX = padding * w / pixelWidth;
+    const marginY = padding * h / pixelHeight;
+    ctx.drawImage(sprite, x - marginX, y - marginY, w + marginX * 2, h + marginY * 2);
+  };
+}
+
+function makeFestivalBrush(theme: string | undefined): FestivalBrush | undefined {
   const shape = theme && FESTIVAL_BARS[theme];
   if (shape) {
     const body = new Path2D(shape.outline);
     const inlay = new Path2D(shape.inlay);
     const sheen = new Path2D(shape.highlight);
     const detail = new Path2D(shape.details);
-    return (ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, color: string) => {
+    return cacheFestivalBars((ctx, x, y, w, h, color) => {
       ctx.save();
       ctx.translate(x, y);
       ctx.scale(w / 24, h / 100);
-      const gradient = ctx.createLinearGradient(0, 0, 24, 0);
-      gradient.addColorStop(0, shape.enamel[0]);
-      gradient.addColorStop(0.42, shape.enamel[1]);
-      gradient.addColorStop(1, shape.enamel[2]);
-      ctx.fillStyle = ctx.shadowBlur > 0 ? color : gradient;
+      if (ctx.shadowBlur > 0) {
+        ctx.fillStyle = color;
+      } else {
+        const gradient = ctx.createLinearGradient(0, 0, 24, 0);
+        gradient.addColorStop(0, shape.enamel[0]);
+        gradient.addColorStop(0.42, shape.enamel[1]);
+        gradient.addColorStop(1, shape.enamel[2]);
+        ctx.fillStyle = gradient;
+      }
       ctx.fill(body);
       ctx.fillStyle = "#fff3dc75";
       ctx.fill(sheen);
@@ -80,11 +128,11 @@ function makeFestivalBrush(theme: string | undefined) {
         ctx.stroke(detail);
       }
       ctx.restore();
-    };
+    });
   }
   if (theme !== "christmas") return undefined;
 
-  return (ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) => {
+  return cacheFestivalBars((ctx, x, y, w, h) => {
     const candy = w >= 8 && h >= 14 ? new Path2D(candyCanePath(x, y, w, h)) : new Path2D();
     if (w < 8 || h < 14) candy.rect(x, y, w, h);
     ctx.save();
@@ -100,7 +148,7 @@ function makeFestivalBrush(theme: string | undefined) {
       ctx.stroke();
     }
     ctx.restore();
-  };
+  });
 }
 
 function makeFramePainter(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D, options: ChartOptions, seed: string) {
@@ -277,8 +325,12 @@ export async function recordRace(
   const [wide, short] = VIDEO_RESOLUTIONS[settings.resolution];
   canvas.width = settings.portrait ? short : wide;
   canvas.height = settings.portrait ? wide : short;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("無法建立影片畫布。");
+  const scene = document.createElement("canvas");
+  scene.width = canvas.width;
+  scene.height = canvas.height;
+  const ctx = scene.getContext("2d", { alpha: false });
+  const capture = canvas.getContext("2d", { alpha: false });
+  if (!ctx || !capture) throw new Error("無法建立影片畫布。");
 
   const sound = settings.audio ? new SortAudio(true) : null;
   let stream: MediaStream | undefined;
@@ -299,84 +351,112 @@ export async function recordRace(
     const pitchRanges = audioEntries.map(({ entry, index }) => ({
       index, min: Math.min(...entry.input), max: Math.max(...entry.input),
     }));
-    const paint = firstGroup ? makeMatrixPainter(canvas, ctx, chart, entries, seed) : makeFramePainter(canvas, ctx, chart, seed);
+    const paint = firstGroup ? makeMatrixPainter(scene, ctx, chart, entries, seed) : makeFramePainter(scene, ctx, chart, seed);
     paint(lanes, 0);
-    stream = canvas.captureStream(30);
+    capture.drawImage(scene, 0, 0);
+    stream = canvas.captureStream(RECORDING_FPS);
     sound?.stream?.getAudioTracks().forEach(track => stream!.addTrack(track));
     const recorder = makeRecorder(stream, settings.format, settings.resolution);
     const chunks: Blob[] = [];
 
     return await new Promise<Recording>((resolve, reject) => {
       let frame = 0;
-      let failure: unknown;
+      let finalizeTimer = 0;
+      let started = 0;
+      let nextFrame = 0;
+      let paintedProgress = 0;
+      let finalFrame = Infinity;
       const exportTime = settings.seconds * 1000;
       const introTime = Math.min(400, exportTime * 0.1);
       const outroTime = Math.min(850, exportTime * 0.18);
-      const started = performance.now();
+
       const cleanup = () => {
         cancelAnimationFrame(frame);
+        window.clearTimeout(finalizeTimer);
         signal.removeEventListener("abort", abort);
         document.removeEventListener("visibilitychange", onVisibility);
+        recorder.ondataavailable = null;
+        recorder.onerror = null;
+        recorder.onstop = null;
       };
-      const stop = (error?: unknown) => {
-        failure ??= error;
-        cancelAnimationFrame(frame);
-        if (recorder.state !== "inactive") recorder.stop();
+      const fail = (error: unknown) => {
+        cleanup();
+        reject(error);
       };
-      const abort = () => stop(signal.reason);
+      const abort = () => fail(signal.reason);
       const onVisibility = () => {
-        if (document.hidden) stop(new Error("錄影時請保持在此分頁，然後重試。"));
+        if (document.hidden) fail(new Error("錄影時請保持在此分頁，然後重試。"));
       };
       recorder.ondataavailable = event => {
         if (event.data.size) chunks.push(event.data);
       };
-      recorder.onerror = () => stop(new Error("瀏覽器未能完成影片編碼。"));
+      recorder.onerror = () => fail(new Error("瀏覽器未能完成影片編碼。"));
       recorder.onstop = () => {
         cleanup();
-        if (failure || chunks.length === 0) {
-          reject(failure ?? new Error("影片沒有錄到畫面。"));
+        if (finalizeTimer === 0) {
+          reject(new Error("錄影提前中斷，請再試一次。"));
+          return;
+        }
+        if (chunks.length === 0) {
+          reject(new Error("影片沒有錄到畫面。"));
           return;
         }
         const type = recorder.mimeType || chunks[0].type;
         resolve({ blob: new Blob(chunks, { type }), extension: type.includes("mp4") ? "mp4" : "webm" });
       };
-      function draw(now: number) {
+
+      const draw = (now: number) => {
         try {
           const elapsed = now - started;
-          const progress = Math.max(0, Math.min(1, (elapsed - introTime) / (exportTime - introTime - outroTime)));
-          const target = Math.round(progress * maxSteps);
-          const beforeFrame = sound ? lanes.slice() : null;
-          for (let index = 0; index < lanes.length; index++) {
-            while (!lanes[index].done && lanes[index].steps < target) {
-              lanes[index] = advanceLane(lanes[index], elapsed);
-            }
-          }
-          if (sound && beforeFrame) {
-            pitchRanges.forEach(({ index, min, max }, pan) => {
-              const before = beforeFrame[index], after = lanes[index];
-              if (!before.done && after.done) sound.complete(after.algorithm, "both", pan);
-              else if (before !== after && after.lastOperation) {
-                sound.play(after.values[after.active[0]] ?? min, min, max, after.algorithm, after.lastOperation, "both", pan);
+          if (now >= nextFrame) {
+            nextFrame = started + (Math.floor(elapsed / FRAME_INTERVAL) + 1) * FRAME_INTERVAL;
+            const progress = Math.max(0, Math.min(1, (elapsed - introTime) / (exportTime - introTime - outroTime)));
+            if (progress !== paintedProgress) {
+              const target = Math.round(progress * maxSteps);
+              const beforeFrame = sound ? lanes.slice() : null;
+              for (let index = 0; index < lanes.length; index++) {
+                while (!lanes[index].done && lanes[index].steps < target) {
+                  lanes[index] = advanceLane(lanes[index], elapsed);
+                }
               }
-            });
+              if (sound && beforeFrame) {
+                pitchRanges.forEach(({ index, min, max }, pan) => {
+                  const before = beforeFrame[index], after = lanes[index];
+                  if (!before.done && after.done) sound.complete(after.algorithm, "both", pan);
+                  else if (before !== after && after.lastOperation) {
+                    sound.play(after.values[after.active[0]] ?? min, min, max, after.algorithm, after.lastOperation, "both", pan);
+                  }
+                });
+              }
+              paint(lanes, progress);
+              paintedProgress = progress;
+            }
+            // Copy the cached scene even during the still intro and outro so the stream keeps its timestamps.
+            capture.drawImage(scene, 0, 0);
+            if (progress === 1 && finalFrame === Infinity) finalFrame = performance.now();
           }
-          paint(lanes, progress);
-          onProgress(Math.min(1, elapsed / exportTime));
-          if (elapsed >= exportTime) stop();
-          else frame = requestAnimationFrame(draw);
+          if (elapsed >= exportTime && now >= finalFrame + FRAME_INTERVAL) {
+            finalizeTimer = window.setTimeout(() => fail(new Error("影片編碼逾時，請試用較低畫素或切換影片格式。")), FINALIZE_TIMEOUT);
+            recorder.stop();
+            onProgress(1);
+            return;
+          }
+          onProgress(Math.min(0.99, elapsed / exportTime));
+          frame = requestAnimationFrame(draw);
         } catch (error) {
-          stop(error);
+          fail(error);
         }
-      }
+      };
 
       try {
         recorder.start(250);
+        started = performance.now();
+        nextFrame = started;
         signal.addEventListener("abort", abort, { once: true });
         document.addEventListener("visibilitychange", onVisibility);
         frame = requestAnimationFrame(draw);
       } catch (error) {
-        cleanup();
-        reject(error);
+        fail(error);
       }
     });
   } finally {
