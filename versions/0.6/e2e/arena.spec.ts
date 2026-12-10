@@ -296,6 +296,18 @@ test('390px 手機版沒有橫向溢出且核心控制可操作', async ({ page 
   expect(learningDimensions.document).toBeLessThanOrEqual(learningDimensions.viewport);
 });
 
+test('學習筆記可逐一卡片展開與收合虛擬碼', async ({ page }) => {
+  await page.getByRole('button', { name: '學習筆記', exact: true }).click();
+  const quickCard = page.locator('.learning-card').filter({ hasText: 'Quick Sort' });
+  const expand = quickCard.getByRole('button', { name: '展開虛擬碼' });
+  await expect(expand).toHaveAttribute('aria-expanded', 'false');
+  await expand.click();
+  await expect(quickCard.getByRole('button', { name: '收起虛擬碼' })).toHaveAttribute('aria-expanded', 'true');
+  await expect(quickCard.locator('.learn-pseudocode li')).toHaveCount(9);
+  await quickCard.getByRole('button', { name: '收起虛擬碼' }).click();
+  await expect(quickCard.locator('.learn-pseudocode')).toHaveCount(0);
+});
+
 test('手機版頁首可跨頁切換節慶主題，並保留主題與音效風格', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 820 });
   const theme = page.getByRole('banner').getByLabel('視覺主題');
@@ -554,6 +566,7 @@ test('分布矩陣一次比較八種演算法與四種資料分布', async ({ pa
   await expect(table.locator('tbody td')).toHaveCount(32);
   for (const distribution of ['random', 'nearly', 'reversed', 'duplicates']) {
     await expect(matrix.locator(`.heat-cell[data-distribution="${distribution}"][data-best="true"]`)).not.toHaveCount(0);
+    await expect(matrix.locator(`.heat-cell[data-distribution="${distribution}"][data-best="true"] .heat-best-label`)).not.toHaveCount(0);
   }
 
   await matrix.getByLabel('熱力圖指標').selectOption('steps');
@@ -565,6 +578,24 @@ test('分布矩陣一次比較八種演算法與四種資料分布', async ({ pa
   await page.setViewportSize({ width: 320, height: 720 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   await expect(matrix.locator('.distribution-heatmap-scroll')).toHaveCSS('overflow-x', 'auto');
+});
+
+test('已儲存的自訂排序可加入分布矩陣四種資料比較', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('sort-arena-custom-sort', JSON.stringify({
+      name: 'Matrix Insertion',
+      code: 'function sort() { for (var i = 1; i < size(); i++) { var j = i; while (j > 0 && compare(j - 1, j) > 0) { swap(j - 1, j); j--; } } }',
+    }));
+  });
+  await page.reload();
+  await page.getByRole('button', { name: '分布矩陣' }).click();
+  const matrix = page.getByRole('region', { name: '演算法資料分布比較矩陣' });
+  const includeCustom = matrix.getByRole('checkbox', { name: '加入自訂排序：Matrix Insertion' });
+  await expect(includeCustom).toBeEnabled();
+  await includeCustom.check();
+  await expect(matrix.getByRole('table').locator('tbody tr')).toHaveCount(9, { timeout: 9000 });
+  await expect(matrix.locator('.heat-cell[data-algorithm="custom"]')).toHaveCount(4);
+  await expect(matrix.getByText('Matrix Insertion', { exact: true })).toBeVisible();
 });
 
 test('手機同屏可執行八種演算法與四組資料的 32 格比較', async ({ page }) => {
@@ -707,6 +738,15 @@ test('自訂演算法可加入 1 對 1、回放、重跑和多人比較', async 
   await page.getByRole('button', { name: '開始比較' }).click();
   await expect(custom.locator('.matrix-tile')).toHaveAttribute('data-done', 'true', { timeout: 12000 });
 
+  await page.getByRole('button', { name: '分布矩陣', exact: true }).click();
+  const distributionMatrix = page.getByRole('region', { name: '演算法資料分布比較矩陣' });
+  const includeCustom = distributionMatrix.getByRole('checkbox', { name: '加入自訂排序：My Gnome' });
+  await expect(includeCustom).toBeEnabled();
+  await includeCustom.check();
+  await expect(distributionMatrix.getByRole('table').locator('tbody tr')).toHaveCount(9, { timeout: 9000 });
+  await expect(distributionMatrix.locator('.heat-cell[data-algorithm="custom"]')).toHaveCount(4);
+  await expect(distributionMatrix.getByText('My Gnome', { exact: true })).toBeVisible();
+
   await page.reload();
   await page.getByRole('button', { name: 'Playground', exact: true }).click();
   await expect(page.getByLabel('演算法名稱')).toHaveValue('My Gnome');
@@ -719,11 +759,12 @@ test('首屏有版本更新，每個版本都有摘要並可關閉', async ({ pa
   const dialog = page.getByRole('dialog', { name: '版本更新' });
   await expect(dialog).toBeVisible();
   const rows = dialog.getByRole('listitem');
-  await expect(rows).toHaveCount(5);
+  await expect(rows).toHaveCount(6);
   for (const [index, row] of (await rows.all()).entries()) {
-    await expect(row.locator('.version-label')).toHaveText('0.' + (5 - index));
+    await expect(row.locator('.version-label')).toHaveText('0.' + (6 - index));
     await expect(row.locator('p')).not.toBeEmpty();
   }
+  await expect(dialog.getByRole('link', { name: '開啟版本 0.5' })).toHaveAttribute('href', /\/0\.5\/$/);
   await expect(dialog.getByRole('link', { name: '開啟版本 0.4' })).toHaveAttribute('href', /\/0\.4\/$/);
   await page.keyboard.press('Escape');
   await expect(dialog).not.toBeVisible();

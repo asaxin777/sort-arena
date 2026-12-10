@@ -425,6 +425,8 @@ function LanePanel({
 }
 
 function LearningNotes() {
+  const [expanded, setExpanded] = useState<Partial<Record<(typeof ALGORITHM_IDS)[number], boolean>>>({});
+
   return (
     <div className="learning-page">
       <div className="section-kicker">
@@ -454,6 +456,26 @@ function LearningNotes() {
                   <dd>{PSEUDOCODE[id].length} 個步驟</dd>
                 </div>
               </dl>
+              <button
+                className="learn-code-toggle"
+                type="button"
+                aria-expanded={!!expanded[id]}
+                onClick={() => setExpanded((current) => ({ ...current, [id]: !current[id] }))}
+              >
+                <Code2 size={14} />
+                {expanded[id] ? "收起虛擬碼" : "展開虛擬碼"}
+                <ChevronDown size={14} className={expanded[id] ? "rotated" : ""} />
+              </button>
+              {expanded[id] && (
+                <ol className="pseudocode learn-pseudocode">
+                  {PSEUDOCODE[id].map((line, lineIndex) => (
+                    <li key={lineIndex}>
+                      <span>{lineIndex + 1}</span>
+                      <code>{line}</code>
+                    </li>
+                  ))}
+                </ol>
+              )}
             </article>
           );
         })}
@@ -1104,7 +1126,7 @@ export default function App() {
               </button>
             </div>
             {battleMode === "matrix" ? (
-              <DistributionMatrix />
+              <DistributionMatrix program={customProgram} onGoPlayground={() => setTab("playground")} />
             ) : battleMode === "multi" ? (
               <MultiArena program={customProgram} chart={chart} audio={audio.current} sound={sound}
                 preset={soundPreset} volume={volume / 100} toggleSound={() => void toggleSound()} />

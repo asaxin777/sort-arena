@@ -1,10 +1,13 @@
-import { useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { Dices, Grid3X3, Shuffle } from "lucide-react";
 import { ALGORITHMS } from "./engine";
+import { runCustomSort, type CustomProgram } from "./customSort";
 import {
   calculateDistributionMatrix,
+  createMatrixDatasets,
   MATRIX_DISTRIBUTIONS,
   matrixMetricValue,
+  summarizeMatrixTape,
   type MatrixMetric,
 } from "./distributionMatrix";
 
@@ -14,11 +17,57 @@ const METRICS: { id: MatrixMetric; label: string }[] = [
 ];
 const format = (value: number) => value.toLocaleString("en-US");
 
-export function DistributionMatrix() {
+export function DistributionMatrix({ program, onGoPlayground }: {
+  program: CustomProgram | null;
+  onGoPlayground: () => void;
+}) {
   const [size, setSize] = useState(40);
   const [seed, setSeed] = useState("HEATMAP-0.6");
   const [metric, setMetric] = useState<MatrixMetric>("comparisons");
-  const cells = useMemo(() => calculateDistributionMatrix(size, seed), [seed, size]);
+  const [includeCustom, setIncludeCustom] = useState(false);
+  const [customCells, setCustomCells] = useState<ReturnType<typeof summarizeMatrixTape>[]>([]);
+  const [customBusy, setCustomBusy] = useState(false);
+  const [customError, setCustomError] = useState("");
+  const datasets = useMemo(() => createMatrixDatasets(size, seed), [seed, size]);
+  const builtinCells = useMemo(() => calculateDistributionMatrix(size, seed), [seed, size]);
+
+  useEffect(() => {
+    if (!includeCustom || !program) {
+      setCustomCells([]);
+      setCustomBusy(false);
+      setCustomError("");
+      return;
+    }
+    const controller = new AbortController();
+    setCustomCells([]);
+    setCustomBusy(true);
+    setCustomError("");
+    Promise.all(datasets.map(async ({ id, input }) => {
+      const { tape } = await runCustomSort(program.code, input, controller.signal);
+      return summarizeMatrixTape("custom", program.name, id, input, tape);
+    })).then((nextCells) => {
+      if (!controller.signal.aborted) setCustomCells(nextCells);
+    }).catch((cause) => {
+      if (!controller.signal.aborted) {
+        setCustomError(cause instanceof Error ? cause.message : String(cause));
+      }
+    }).finally(() => {
+      if (!controller.signal.aborted) setCustomBusy(false);
+    });
+    return () => controller.abort();
+  }, [datasets, includeCustom, program]);
+
+  const customReady = includeCustom && !!program && customCells.length === datasets.length;
+  const cells = useMemo(() => customReady ? [...builtinCells, ...customCells] : builtinCells,
+    [builtinCells, customCells, customReady]);
+  const rows = [
+    ...Object.entries(ALGORITHMS).filter(([id]) => id !== "custom").map(([id, algorithm]) => ({
+      id,
+      name: algorithm.name,
+      chinese: algorithm.chinese,
+    })),
+    ...(customReady && program ? [{ id: "custom", name: program.name, chinese: "自訂演算法" }] : []),
+  ];
   const byCell = new Map(cells.map((cell) => [`${cell.algorithm}:${cell.distribution}`, cell]));
   const columns = MATRIX_DISTRIBUTIONS.map((distribution) => {
     const column = cells.filter((cell) => cell.distribution === distribution.id);
@@ -41,7 +90,7 @@ export function DistributionMatrix() {
           <h1><Grid3X3 size={22} /> 演算法 × 資料分布</h1>
           <p>同一份輸入分別交給八種排序法；依每種資料分布比較相對操作量。</p>
         </div>
-        <strong className="matrix-total">8 × 4 <span>32 組比較</span></strong>
+        <strong className="matrix-total">{rows.length} × 4 <span>{rows.length * 4} 組比較</span></strong>
       </header>
 
       <section className="distribution-matrix-controls" aria-label="矩陣設定">
@@ -64,11 +113,28 @@ export function DistributionMatrix() {
         </button>
       </section>
 
+      <section className="matrix-custom-option" aria-label="自訂排序比較">
+        <label>
+          <input type="checkbox" checked={includeCustom} disabled={!program || customBusy}
+            onChange={(event) => setIncludeCustom(event.target.checked)} />
+          加入自訂排序{program ? `：${program.name}` : ""}
+        </label>
+        {!program ? (
+          <button type="button" className="text-button" onClick={onGoPlayground}>前往 Playground 驗證排序法</button>
+        ) : customBusy ? (
+          <span role="status">正在用四組資料驗證並執行「{program.name}」…</span>
+        ) : customError ? (
+          <span className="matrix-custom-error" role="alert">自訂排序未能通過四組資料：{customError}</span>
+        ) : (
+          <span>{includeCustom ? "已納入 4 組比較" : "此排序已在 Playground 驗證，可選擇加入矩陣"}</span>
+        )}
+      </section>
+
       <section className="distribution-winners" aria-label="各分布最佳結果">
         {columns.map(({ distribution, best, winners }) => (
           <article key={distribution.id}>
             <span>{distribution.label}</span>
-            <strong>{winners.map((cell) => ALGORITHMS[cell.algorithm].name).join(" / ")}</strong>
+            <strong>{winners.map((cell) => cell.algorithmName).join(" / ")}</strong>
             <small>{format(best)} {metric === "comparisons" ? "次比較" : "步"}</small>
           </article>
         ))}
@@ -86,14 +152,14 @@ export function DistributionMatrix() {
             </tr>
           </thead>
           <tbody>
-            {Object.entries(ALGORITHMS).filter(([id]) => id !== "custom").map(([id, algorithm]) => (
-              <tr key={id}>
+            {rows.map((algorithm) => (
+              <tr key={algorithm.id}>
                 <th scope="row">
                   <span>{algorithm.name}</span>
                   <small>{algorithm.chinese}</small>
                 </th>
-                {columns.map(({ distribution, best, worst }) => {
-                  const cell = byCell.get(`${id}:${distribution.id}`)!;
+                {columns.map(({ distribution, best, worst, winners }) => {
+                  const cell = byCell.get(`${algorithm.id}:${distribution.id}`)!;
                   const score = matrixMetricValue(cell, metric);
                   const ratio = worst === best ? 0 : (score - best) / (worst - best);
                   const hue = 146 - ratio * 142;
@@ -102,7 +168,7 @@ export function DistributionMatrix() {
                     <td key={distribution.id}>
                       <div
                         className={`heat-cell ${isBest ? "best" : ""}`}
-                        data-algorithm={id}
+                        data-algorithm={algorithm.id}
                         data-distribution={distribution.id}
                         data-best={isBest}
                         data-score={score}
@@ -113,7 +179,7 @@ export function DistributionMatrix() {
                         <span>比較 {format(cell.comparisons)}</span>
                         <span>移動 {format(cell.moves)}</span>
                         {cell.writes > 0 && <span>寫入 {format(cell.writes)}</span>}
-                        {isBest && <small>{columns.find((column) => column.distribution.id === distribution.id)?.winners.length === 1 ? "本欄最佳" : "並列最佳"}</small>}
+                        {isBest && <small className="heat-best-label">{winners.length === 1 ? "最佳" : "並列最佳"}</small>}
                       </div>
                     </td>
                   );

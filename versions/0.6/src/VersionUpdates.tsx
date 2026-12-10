@@ -2,7 +2,7 @@ import { useRef } from "react";
 import { ArrowUpRight, History, X } from "lucide-react";
 
 const VERSIONS = [
-  { version: "0.6", path: "0.6/", summary: "新增八種排序法 × 四種資料分布的 32 格熱力總覽。" },
+  { version: "0.6", path: "0.6/", summary: "新增最佳大字、虛擬碼展開和自訂排序矩陣比較。" },
   { version: "0.5", path: "0.5/", summary: "自訂排序程式可試跑參賽，手機首屏可看雙側比賽。" },
   { version: "0.4", path: "0.4/", summary: "加入八種同屏比較、多種圖表、圖片排序、自訂配色和影片匯出。" },
   { version: "0.3", path: "0.3/", summary: "節慶主題會改變介面與長條造型，並加入六種音效。" },

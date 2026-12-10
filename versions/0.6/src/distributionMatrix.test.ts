@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { ALGORITHM_IDS } from "./engine";
-import { calculateDistributionMatrix, MATRIX_DISTRIBUTIONS, matrixMetricValue } from "./distributionMatrix";
+import { ALGORITHM_IDS, buildTape } from "./engine";
+import { calculateDistributionMatrix, MATRIX_DISTRIBUTIONS, matrixMetricValue, summarizeMatrixTape } from "./distributionMatrix";
 
 describe("algorithm by distribution matrix", () => {
   it("calculates every algorithm/distribution pair using shared input data", () => {
@@ -31,5 +31,18 @@ describe("algorithm by distribution matrix", () => {
     const [cell] = calculateDistributionMatrix(16, "metric-seed");
     expect(matrixMetricValue(cell, "comparisons")).toBe(cell.comparisons);
     expect(matrixMetricValue(cell, "steps")).toBe(cell.steps);
+  });
+
+  it("uses the same counters for a validated custom algorithm tape", () => {
+    const input = [2, 1];
+    const custom = summarizeMatrixTape("custom", "My Sort", "random", input, buildTape("merge", input));
+    expect(custom).toMatchObject({
+      algorithm: "custom",
+      algorithmName: "My Sort",
+      comparisons: 1,
+      swaps: 0,
+      writes: 2,
+      steps: 3,
+    });
   });
 });
