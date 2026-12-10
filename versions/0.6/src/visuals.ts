@@ -10,6 +10,7 @@ export const VIEW_MODES = [
 
 export type ViewMode = (typeof VIEW_MODES)[number]["id"];
 export type Palette = { low: string; high: string; active: string; background: string };
+export const CANVAS_PIVOT_COLOR = "#d8bbff";
 
 export const PALETTES = {
   aurora: { low: "#806cff", high: "#69f6c4", active: "#fff09d", background: "#0d1022" },
@@ -91,7 +92,7 @@ function paintPhoto(
     ctx.drawImage(photo, tile % side * sourceW, Math.floor(tile / side) * sourceH, sourceW, sourceH,
       x, y, drawnW, drawnH);
     if (active.has(index) || lane.pivot === index) {
-      ctx.strokeStyle = lane.pivot === index ? "#d8bbff" : palette.active;
+      ctx.strokeStyle = lane.pivot === index ? CANVAS_PIVOT_COLOR : palette.active;
       ctx.lineWidth = 3;
       if (drawnW > 3 && drawnH > 3) ctx.strokeRect(x + 1.5, y + 1.5, drawnW - 3, drawnH - 3);
     }
@@ -167,7 +168,7 @@ export function paintRaceChart(
     const normal = mixColor(palette.low, palette.high, t);
     const pivot = lane.pivot === index;
     const highlighted = active.has(index);
-    const color = pivot ? "#d8bbff" : highlighted ? palette.active : normal;
+    const color = pivot ? CANVAS_PIVOT_COLOR : highlighted ? palette.active : normal;
     const outside = lane.range && (index < lane.range[0] || index > lane.range[1]);
     const settledHere = settled.has(index);
     const x = left + (index + 0.5) * spacing;

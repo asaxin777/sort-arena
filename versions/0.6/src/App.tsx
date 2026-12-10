@@ -43,7 +43,7 @@ import { VersionUpdates } from "./VersionUpdates";
 import { LANGUAGES, describeLaneOperation, translateSortError, useLanguage, type Language } from "./language";
 import { readCustomProgram, runCustomSort, type CustomProgram } from "./customSort";
 import { VideoStudio } from "./VideoStudio";
-import { decodePhoto, PALETTES, parsePalette, type ChartOptions, type Palette as ChartPalette, type PaletteMode, type ViewMode } from "./visuals";
+import { CANVAS_PIVOT_COLOR, decodePhoto, PALETTES, parsePalette, type ChartOptions, type Palette as ChartPalette, type PaletteMode, type ViewMode } from "./visuals";
 import { DEFAULT_SOUND_VOLUME, MAX_SOUND_VOLUME, SOUND_PRESETS, SortAudio, type SoundPreset } from "./audio";
 
 type Status = "idle" | "running" | "paused" | "completed";
@@ -154,6 +154,114 @@ const BAR_MOTIFS: Partial<Record<ThemeId, string>> = {
   aurora: "M-3 12 Q2 1 10 0 M3 13 Q7 6 15 4",
   christmas: "M-3 3 L3 -3 M0 12 L12 0 M9 15 L15 9",
 };
+const ARENA_LEGEND = [
+  { state: "normal", label: "待排序" },
+  { state: "active", label: "正在比較／交換" },
+  { state: "pivot", label: "樞紐值" },
+  { state: "sorted", label: "已就位" },
+] as const;
+
+function themedBarArtwork(theme: ThemeId, patternId: string) {
+  const motif = BAR_MOTIFS[theme];
+  const shape = FESTIVAL_BARS[theme];
+  const enamel = shape?.enamel ?? (theme === "christmas" ? ["#cfacb5", "#fff7e4", "#e3bfce"] : null);
+  const enamelId = `${patternId}-enamel`;
+  const powderGloss = theme === "holi";
+  const style = enamel ? { "--bar-enamel": `url(#${enamelId})`, "--bar-trim": shape?.trim } as CSSProperties : undefined;
+  const definitions = (motif || enamel || powderGloss) && (
+    <defs>
+      {motif && (
+        <pattern id={patternId} width="12" height="12" patternUnits="userSpaceOnUse">
+          <path className="bar-motif" d={motif} />
+        </pattern>
+      )}
+      {enamel && (
+        <linearGradient id={enamelId}>
+          <stop offset="0" stopColor={enamel[0]} />
+          <stop offset=".33" stopColor={enamel[1]} />
+          <stop offset=".62" stopColor={enamel[1]} />
+          <stop offset="1" stopColor={enamel[2]} />
+        </linearGradient>
+      )}
+      {powderGloss && (
+        <linearGradient id={enamelId} x2="0" y2="1">
+          <stop offset="0" stopColor="#fff" stopOpacity=".43" />
+          <stop offset=".45" stopColor="#fff" stopOpacity=".05" />
+          <stop offset="1" stopColor="#24132e" stopOpacity=".35" />
+        </linearGradient>
+      )}
+    </defs>
+  );
+
+  function draw(x: number, y: number, width: number, height: number, rx: number) {
+    const geometry = { x, y, width, height, rx };
+    const cane = theme === "christmas" && width >= 8 && height >= 14
+      ? candyCanePath(x, y, width, height)
+      : null;
+    return (
+      <>
+        {cane ? (
+          <path className="bar-fill" d={cane} />
+        ) : shape ? (
+          <svg x={x} y={y} width={width} height={height}
+            viewBox="0 0 24 100" preserveAspectRatio="none" className="festival-bar">
+            <path className="bar-fill" d={shape.outline} />
+            {height >= 8 && (
+              <>
+                <path className="bar-sheen" d={shape.highlight} />
+                <path className="bar-inlay" d={shape.inlay} fill={shape.accent} />
+                {width >= 7 && height >= 17 && (
+                  <path className="bar-detail" d={shape.details} stroke={shape.ink} />
+                )}
+              </>
+            )}
+          </svg>
+        ) : (
+          <rect className="bar-fill" {...geometry} />
+        )}
+        {motif && (cane ? (
+          <path className="bar-pattern" d={cane} fill={`url(#${patternId})`} />
+        ) : (
+          <rect className="bar-pattern" {...geometry} fill={`url(#${patternId})`} />
+        ))}
+        {powderGloss && <rect className="bar-sheen" {...geometry} fill={`url(#${enamelId})`} />}
+      </>
+    );
+  }
+
+  return { style, definitions, draw };
+}
+
+function ArenaLegendMarker({ state, theme, palette }: {
+  state: (typeof ARENA_LEGEND)[number]["state"];
+  theme?: ThemeId;
+  palette: ChartPalette;
+}) {
+  const id = useId();
+  const art = theme ? themedBarArtwork(theme, id) : null;
+  return (
+    <svg className={`legend-marker legend-${state}`} viewBox="0 0 16 25"
+      aria-hidden="true" focusable="false" style={art?.style}>
+      {art ? art.definitions : (
+        <defs>
+          <linearGradient id={id} x2="0" y2="1">
+            <stop offset="0" stopColor={palette.high} />
+            <stop offset="1" stopColor={palette.low} />
+          </linearGradient>
+        </defs>
+      )}
+      <g className={art ? `bar-group ${state}` : undefined} data-powder={theme === "holi" ? 0 : undefined}>
+        {art ? art.draw(3, 4, 10, 17, 1.5) : (
+          <rect x="3" y="4" width="10" height="17" rx="1.5"
+            fill={state === "active" ? palette.active : state === "pivot" ? CANVAS_PIVOT_COLOR : `url(#${id})`}
+            stroke={state === "sorted" ? "#ffffffa0" : undefined} />
+        )}
+        {state === "pivot" && <path className="pivot-marker" d="M5 0H11L8 3Z" />}
+        {state === "sorted" && <line className="sorted-marker" x1="4" x2="12" y1="24" y2="24" />}
+      </g>
+    </svg>
+  );
+}
 
 function LanePanel({
   theme,
@@ -174,12 +282,8 @@ function LanePanel({
   replay: boolean;
   originalTime?: number | null;
 }) {
-  const patternId = useId();
-  const motif = BAR_MOTIFS[theme];
-  const shape = FESTIVAL_BARS[theme];
-  const enamel = shape?.enamel ?? (theme === "christmas" ? ["#cfacb5", "#fff7e4", "#e3bfce"] : null);
-  const enamelId = `${patternId}-enamel`;
-  const powderGloss = theme === "holi";
+  const barId = useId();
+  const art = themedBarArtwork(theme, barId);
   const [showCode, setShowCode] = useState(false);
   const info = ALGORITHMS[lane.algorithm];
   const quick = lane.algorithm === "quick";
@@ -227,7 +331,7 @@ function LanePanel({
         </div>
         <svg
           className="bar-chart"
-          style={enamel ? { "--bar-enamel": `url(#${enamelId})`, "--bar-trim": shape?.trim } as CSSProperties : undefined}
+          style={art.style}
           viewBox="0 0 600 250"
           preserveAspectRatio="none"
           role="img"
@@ -235,30 +339,7 @@ function LanePanel({
           onMouseLeave={() => setHover(null)}
         >
           <title>{`${title}：${lane.values.join(", ")}`}</title>
-          {(motif || enamel || powderGloss) && (
-            <defs>
-              {motif && (
-                <pattern id={patternId} width="12" height="12" patternUnits="userSpaceOnUse">
-                  <path className="bar-motif" d={motif} />
-                </pattern>
-              )}
-              {enamel && (
-                <linearGradient id={enamelId}>
-                  <stop offset="0" stopColor={enamel[0]} />
-                  <stop offset=".33" stopColor={enamel[1]} />
-                  <stop offset=".62" stopColor={enamel[1]} />
-                  <stop offset="1" stopColor={enamel[2]} />
-                </linearGradient>
-              )}
-              {powderGloss && (
-                <linearGradient id={enamelId} x2="0" y2="1">
-                  <stop offset="0" stopColor="#fff" stopOpacity=".43" />
-                  <stop offset=".45" stopColor="#fff" stopOpacity=".05" />
-                  <stop offset="1" stopColor="#24132e" stopOpacity=".35" />
-                </linearGradient>
-              )}
-            </defs>
-          )}
+          {art.definitions}
           {[20, 120, 220].map((y) => (
             <line key={y} x1="0" x2="600" y1={y} y2={y} className="grid-line" />
           ))}
@@ -268,10 +349,6 @@ function LanePanel({
             const x = i * width + Math.min(2, width * 0.15);
             const y = 220 - height;
             const barWidth = Math.max(1, width - Math.min(4, width * 0.3));
-            const geometry = { x, y, width: barWidth, height, rx: Math.min(2, width / 5) };
-            const cane = theme === "christmas" && barWidth >= 8 && height >= 14
-              ? candyCanePath(x, y, barWidth, height)
-              : null;
             const active = lane.active.includes(i) && !lane.done;
             const sorted = lane.sorted.includes(i);
             const pivot = lane.pivot === i && !lane.done;
@@ -285,31 +362,7 @@ function LanePanel({
                 onMouseEnter={() => setHover(i)}
               >
                 <title>{`${t("索引 {index}：{value}", { index: i, value })}${pivot ? " (pivot)" : ""}${sorted ? ` (${t("已就位")})` : ""}${active ? ` (${t("操作中")})` : ""}`}</title>
-                {cane ? (
-                  <path className="bar-fill" d={cane} />
-                ) : shape ? (
-                  <svg x={x} y={y} width={barWidth} height={height}
-                    viewBox="0 0 24 100" preserveAspectRatio="none" className="festival-bar">
-                    <path className="bar-fill" d={shape.outline} />
-                    {height >= 8 && (
-                      <>
-                        <path className="bar-sheen" d={shape.highlight} />
-                        <path className="bar-inlay" d={shape.inlay} fill={shape.accent} />
-                        {barWidth >= 7 && height >= 17 && (
-                          <path className="bar-detail" d={shape.details} stroke={shape.ink} />
-                        )}
-                      </>
-                    )}
-                  </svg>
-                ) : (
-                  <rect className="bar-fill" {...geometry} />
-                )}
-                {motif && (cane ? (
-                  <path className="bar-pattern" d={cane} fill={`url(#${patternId})`} />
-                ) : (
-                  <rect className="bar-pattern" {...geometry} fill={`url(#${patternId})`} />
-                ))}
-                {powderGloss && <rect className="bar-sheen" {...geometry} fill={`url(#${enamelId})`} />}
+                {art.draw(x, y, barWidth, height, Math.min(2, width / 5))}
                 {pivot && (
                   <path
                     className="pivot-marker"
@@ -585,6 +638,7 @@ export default function App() {
     view, palette: colorPalette, photo: uploadedPhoto?.image ?? demoPhoto, photoSide, scaleMax,
     festival: paletteMode === "theme" ? theme : undefined,
   }), [colorPalette, demoPhoto, paletteMode, photoSide, scaleMax, theme, uploadedPhoto, view]);
+  const legendTheme = chart.view === "bars" && chart.festival ? theme : undefined;
   const [source, setSource] = useState<Source>("both");
   const sourceRef = useRef(source);
   sourceRef.current = source;
@@ -1282,22 +1336,12 @@ export default function App() {
             </div>
             <div className="arena-legend">
               <div>
-                <span>
-                  <i className="legend-normal" />
-                  {t("待排序")}
-                </span>
-                <span>
-                  <i className="legend-active" />
-                  {t("正在比較／交換")}
-                </span>
-                <span>
-                  <i className="legend-pivot" />
-                  {t("樞紐值")} ▾
-                </span>
-                <span>
-                  <i className="legend-sorted" />
-                  {t("已就位 ━")}
-                </span>
+                {ARENA_LEGEND.map(({ state, label }) => (
+                  <span key={state}>
+                    <ArenaLegendMarker state={state} theme={legendTheme} palette={chart.palette} />
+                    {t(label)}
+                  </span>
+                ))}
               </div>
               <p>
                 <GitCompareArrows size={13} />

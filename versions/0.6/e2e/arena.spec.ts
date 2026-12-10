@@ -426,6 +426,43 @@ test('節慶主題會更新背景動畫、競賽長條、按鈕與面板', async
   await expect.poll(() => ornament.evaluate(element => getComputedStyle(element).animationName)).toBe('none');
 });
 
+test('1 對 1 圖例會跟隨長條主題與圖表配色', async ({ page }) => {
+  const theme = page.getByLabel('視覺主題');
+  const legend = page.locator('.arena-legend');
+  const markers = legend.locator('.legend-marker');
+  const normal = legend.locator('.legend-normal');
+  const chart = page.locator('.lane .bar-chart').first();
+  await expect(markers).toHaveCount(4);
+  await expect(normal.locator('.bar-fill')).toHaveCSS('fill', 'rgb(124, 232, 191)');
+
+  await theme.selectOption('coral');
+  await expect(normal.locator('.bar-fill')).toHaveCSS('fill', 'rgb(255, 154, 130)');
+  await expect(markers.locator('.bar-pattern')).toHaveCount(4);
+
+  await theme.selectOption('halloween');
+  const outline = await chart.locator('.festival-bar .bar-fill').first().getAttribute('d');
+  await expect(markers.locator('.festival-bar .bar-fill')).toHaveCount(4);
+  for (const bar of await markers.locator('.festival-bar .bar-fill').all()) {
+    await expect(bar).toHaveAttribute('d', outline!);
+  }
+  await expect(legend.locator('.legend-pivot .pivot-marker')).toBeVisible();
+  await expect(legend.locator('.legend-sorted .sorted-marker')).toHaveCSS('stroke', 'rgb(189, 248, 224)');
+
+  await theme.selectOption('christmas');
+  await expect(normal.locator('path.bar-fill')).toHaveAttribute('d', /A/);
+  await expect(normal.locator('path.bar-pattern')).toBeVisible();
+
+  await page.getByLabel('圖表配色').selectOption('custom');
+  await page.getByLabel('操作高亮').fill('#24d9ef');
+  await expect(legend.locator('.legend-active rect')).toHaveCSS('fill', 'rgb(36, 217, 239)');
+  await expect(markers.locator('.bar-pattern')).toHaveCount(0);
+
+  await page.getByLabel('圖表配色').selectOption('theme');
+  await expect(normal.locator('path.bar-pattern')).toBeVisible();
+  await theme.selectOption('classic');
+  await expect(normal.locator('.bar-fill')).toHaveCSS('fill', 'rgb(124, 232, 191)');
+});
+
 test('主題圖示、按鈕裝飾與面板積雪在手機首屏同時顯示', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 555 });
   const theme = page.getByLabel('視覺主題');

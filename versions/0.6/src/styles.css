@@ -1244,23 +1244,14 @@ main {
   align-items: center;
   gap: 6px;
 }
-.arena-legend i {
-  width: 6px;
-  height: 6px;
-  border-radius: 1px;
-  display: inline-block;
+.arena-legend .legend-marker {
+  width: 12px;
+  height: 18px;
+  flex: none;
+  pointer-events: none;
 }
-.legend-normal {
-  background: #5dcaa2;
-}
-.legend-active {
-  background: #f4de91;
-}
-.legend-pivot {
-  background: #b193df;
-}
-.legend-sorted {
-  background: #bdf8e0;
+.app-shell[data-theme] .legend-marker .bar-group .bar-fill {
+  animation: none;
 }
 .arena-legend p {
   display: flex;
