@@ -10,7 +10,7 @@
 
 ## 線上體驗
 
-GitHub Pages 提供三個版本：[0.1 原版](https://asaxin777.github.io/sort-arena/)、[0.2](https://asaxin777.github.io/sort-arena/0.2/) 與 [0.3](https://asaxin777.github.io/sort-arena/0.3/)。GitHub Actions 會分別建置並發布三個版本。
+GitHub Pages 提供四個版本：[0.1 原版](https://asaxin777.github.io/sort-arena/)、[0.2](https://asaxin777.github.io/sort-arena/0.2/)、[0.3](https://asaxin777.github.io/sort-arena/0.3/) 與 [0.4](https://asaxin777.github.io/sort-arena/0.4/)。GitHub Actions 會分別建置並發布四個版本。
 
 ## 本機啟動
 
