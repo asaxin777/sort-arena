@@ -563,7 +563,7 @@ test('節慶高畫素影片在 CPU 降速時仍能完成編碼並保留尾幀', 
   await page.evaluate(() => {
     const nativeStop = MediaRecorder.prototype.stop;
     MediaRecorder.prototype.stop = function () {
-      window.setTimeout(() => nativeStop.call(this), 700);
+      window.addEventListener('release-test-recording', () => nativeStop.call(this), { once: true });
     };
   });
   const session = await page.context().newCDPSession(page);
@@ -576,6 +576,7 @@ test('節慶高畫素影片在 CPU 降速時仍能完成編碼並保留尾幀', 
   const ornament = page.locator('.theme-backdrop svg').first();
   await expect(ornament).toHaveCSS('animation-play-state', 'paused');
   await expect(dialog.getByText('編碼收尾中…')).toBeVisible({ timeout: 12000 });
+  await page.evaluate(() => window.dispatchEvent(new Event('release-test-recording')));
   await expect(dialog.getByRole('link', { name: '下載影片' })).toBeVisible({ timeout: 12000 });
   await expect(ornament).toHaveCSS('animation-play-state', 'running');
   await session.send('Emulation.setCPUThrottlingRate', { rate: 1 });
