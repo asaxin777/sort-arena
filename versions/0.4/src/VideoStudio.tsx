@@ -1,13 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { Download, Film, X } from "lucide-react";
 import type { SoundPreset } from "./audio";
-import type { Lane } from "./player";
-import { canRecordVideo, recordRace } from "./video";
+import { canRecordVideo, recordRace, type VideoLane } from "./video";
 import type { ChartOptions } from "./visuals";
 
 type VideoStudioProps = {
-  input: number[];
-  lanes: [Lane, Lane];
+  entries: readonly VideoLane[];
   seed: string;
   chart: ChartOptions;
   sound: boolean;
@@ -16,7 +14,7 @@ type VideoStudioProps = {
   onClose: () => void;
 };
 
-export function VideoStudio({ input, lanes, seed, chart, sound, preset, volume, onClose }: VideoStudioProps) {
+export function VideoStudio({ entries, seed, chart, sound, preset, volume, onClose }: VideoStudioProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const job = useRef<AbortController | null>(null);
   const objectUrl = useRef("");
@@ -47,7 +45,7 @@ export function VideoStudio({ input, lanes, seed, chart, sound, preset, volume, 
     setError("");
     setProgress(0);
     try {
-      const recording = await recordRace(input, lanes, seed, chart, { seconds, portrait, audio, preset, volume },
+      const recording = await recordRace(entries, seed, chart, { seconds, portrait, audio, preset, volume },
         controller.signal, setProgress);
       if (controller.signal.aborted) return;
       const url = URL.createObjectURL(recording.blob);
@@ -72,7 +70,7 @@ export function VideoStudio({ input, lanes, seed, chart, sound, preset, volume, 
           <X size={18} />
         </button>
       </header>
-      <p>把目前資料的兩場排序收進一支短片。影片會自動調整速度，讓完整競賽放入所選秒數。</p>
+      <p>將目前的 {entries.length} 場排序錄成短片，完整競賽會自動縮放到所選秒數。</p>
       <div className="video-options">
         <label>
           影片版型
@@ -94,6 +92,7 @@ export function VideoStudio({ input, lanes, seed, chart, sound, preset, volume, 
       <label className="video-audio">
         <input type="checkbox" checked={audio} disabled={busy} onChange={event => setAudio(event.target.checked)} />
         加入排序音效
+        {entries.length > 2 && <small>（第一組資料的前兩種演算法）</small>}
       </label>
       {busy && (
         <div className="video-progress" role="status" aria-live="off">

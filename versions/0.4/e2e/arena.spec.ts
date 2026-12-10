@@ -539,3 +539,72 @@ test('影片工作室可生成含音效的直式影片並下載', async ({ page 
   await expect(page.locator('canvas[data-view="wheel"]').first()).toHaveAttribute('data-values', initial!);
   await expect(page.getByRole('button', { name: '開始競賽' })).toBeVisible();
 });
+
+test('手機同屏可執行八種演算法與四組資料的 32 格比較', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 480 });
+  await page.getByRole('button', { name: '多人比較', exact: true }).click();
+  const arena = page.getByRole('region', { name: '多人比較競技場' });
+  await arena.getByText('比較設定', { exact: true }).click();
+  await arena.getByRole('button', { name: '全選四組資料' }).click();
+  await arena.getByLabel('元素數量').selectOption('16');
+  const cards = arena.locator('.matrix-card');
+  await expect(cards).toHaveCount(8);
+  const tiles = arena.locator('.matrix-tile');
+  await expect(tiles).toHaveCount(32);
+  const random = await tiles.filter({ hasText: '隨機' }).locator('canvas').evaluateAll(nodes =>
+    nodes.map(node => node.getAttribute('data-values')),
+  );
+  expect(new Set(random).size).toBe(1);
+  const reversed = await tiles.filter({ hasText: '反向' }).locator('canvas').first().getAttribute('data-values');
+  expect(reversed).not.toBe(random[0]);
+
+  await arena.getByRole('button', { name: '開始比較' }).click();
+  await expect(arena.getByRole('button', { name: '暫停比較' })).toBeInViewport({ ratio: 1 });
+  await expect(arena.locator('.matrix-grid')).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await expect(tiles.filter({ has: page.locator('[aria-label="已完成"]') })).toHaveCount(32, { timeout: 12000 });
+  for (const values of await tiles.locator('canvas').evaluateAll(nodes => nodes.map(node => node.getAttribute('data-values')!))) {
+    const numbers = values.split(',').map(Number);
+    expect(numbers).toEqual([...numbers].sort((a, b) => a - b));
+  }
+  await expect(arena.locator('[data-winner="true"]')).not.toHaveCount(0);
+  await page.getByRole('button', { name: '1 對 1', exact: true }).click();
+  await expect(page.getByRole('region', { name: '排序法設定' }).getByRole('button', { name: '影片生成' })).toBeVisible();
+});
+
+test('多人影片可錄下八種演算法及全部四組資料', async ({ page }) => {
+  await page.evaluate(() => {
+    const nativeFill = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function (...args: Parameters<typeof nativeFill>) {
+      if ((this.canvas.width === 1280 || this.canvas.width === 720) && / Sort$/.test(args[0])) {
+        sessionStorage.setItem('video-matrix-' + args[0], '1');
+      }
+      if (/8 sorts.*4 input sets/.test(args[0])) {
+        sessionStorage.setItem('video-matrix-groups', '4');
+      }
+      return nativeFill.apply(this, args);
+    };
+  });
+  await page.getByRole('button', { name: '多人比較', exact: true }).click();
+  const arena = page.getByRole('region', { name: '多人比較競技場' });
+  await arena.getByText('比較設定', { exact: true }).click();
+  await arena.getByRole('button', { name: '全選四組資料' }).click();
+  await arena.getByRole('button', { name: '影片生成' }).click();
+  const dialog = page.getByRole('dialog', { name: '影片工作室' });
+  await expect(dialog.getByText(/32 場排序/)).toBeVisible();
+  await dialog.getByLabel('影片長度').selectOption('5');
+  await dialog.getByLabel('影片版型').selectOption('landscape');
+  await dialog.getByRole('button', { name: '生成影片', exact: true }).click();
+  const download = dialog.getByRole('link', { name: '下載影片' });
+  await expect(download).toBeVisible({ timeout: 20000 });
+  await expect.poll(() => dialog.locator('video').evaluate(element => {
+    const video = element as HTMLVideoElement;
+    return [video.videoWidth, video.videoHeight];
+  })).toEqual([1280, 720]);
+  expect(await page.evaluate(() => Object.keys(sessionStorage)
+    .filter(key => key.startsWith('video-matrix-') && key.endsWith(' Sort')).length)).toBe(8);
+  expect(await page.evaluate(() => sessionStorage.getItem('video-matrix-groups'))).toBe('4');
+  const pending = page.waitForEvent('download');
+  await download.click();
+  expect((await pending).suggestedFilename()).toMatch(/\.(webm|mp4)$/);
+});

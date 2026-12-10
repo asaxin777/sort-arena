@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { AudioLines, ChartNoAxesColumn, CircleDot, Film, Grid2X2, ImagePlus, Orbit, Palette, Shuffle, Upload } from "lucide-react";
+import { AudioLines, ChartNoAxesColumn, CircleDot, Grid2X2, ImagePlus, Orbit, Palette, Shuffle, Upload } from "lucide-react";
 import { VIEW_MODES, type PaletteMode, type Palette as Colors, type ViewMode } from "./visuals";
 
 const VIEW_ICONS = { bars: ChartNoAxesColumn, wheel: CircleDot, spiral: Orbit, scatter: AudioLines, photo: Grid2X2 };
@@ -23,7 +23,6 @@ type Props = {
   photoError: string;
   loadPhoto: (file: File) => void;
   useDemo: () => void;
-  openVideo: () => void;
 };
 
 export function VisualControls(props: Props) {
@@ -32,9 +31,6 @@ export function VisualControls(props: Props) {
     <section className="visual-studio" aria-label="視覺工作室">
       <div className="studio-heading">
         <h2><Palette size={17} /> 視覺工作室</h2>
-        <button type="button" className="studio-video-button" onClick={props.openVideo}>
-          <Film size={16} /> 影片生成
-        </button>
       </div>
       <div className="shape-picker" role="group" aria-label="視覺模式">
         {VIEW_MODES.map(({ id, label }) => {

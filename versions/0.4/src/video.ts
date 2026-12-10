@@ -4,6 +4,12 @@ import { createLane, advanceLane, type Lane } from "./player";
 import { candyCanePath, FESTIVAL_BARS } from "./themeArt";
 import { chartSize, paintRaceChart, VIEW_MODES, type ChartOptions } from "./visuals";
 
+export type VideoLane = {
+  input: readonly number[];
+  lane: Lane;
+  group?: { id: string; label: string; short: string };
+};
+
 export type VideoSettings = {
   seconds: number;
   portrait: boolean;
@@ -90,7 +96,7 @@ function makeFramePainter(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext
   const brush = makeFestivalBrush(options.festival);
   const [chartW, chartH] = chartSize(options.view);
 
-  return (lanes: [Lane, Lane], progress: number) => {
+  return (lanes: Lane[], progress: number) => {
     const { palette } = options;
     ctx.fillStyle = palette.background;
     ctx.fillRect(0, 0, width, height);
@@ -149,9 +155,92 @@ function makeFramePainter(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext
   };
 }
 
+function makeMatrixPainter(
+  canvas: HTMLCanvasElement,
+  ctx: CanvasRenderingContext2D,
+  options: ChartOptions,
+  entries: readonly VideoLane[],
+  seed: string,
+) {
+  const { width, height } = canvas;
+  const { palette } = options;
+  const portrait = height > width;
+  const byAlgorithm = new Map<string, number[]>();
+  entries.forEach(({ lane }, index) => {
+    const indexes = byAlgorithm.get(lane.algorithm) ?? [];
+    indexes.push(index);
+    byAlgorithm.set(lane.algorithm, indexes);
+  });
+  const cards = [...byAlgorithm.entries()].map(([id, indexes]) => ({
+    title: ALGORITHMS[id as Lane["algorithm"]].name, indexes,
+  }));
+  const columns = Math.min(portrait ? 2 : 4, cards.length);
+  const rows = Math.ceil(cards.length / columns);
+  const gutter = 12;
+  const x = 28;
+  const top = portrait ? 114 : 101;
+  const cardW = (width - x * 2 - gutter * (columns - 1)) / columns;
+  const cardH = (height - top - 43 - gutter * (rows - 1)) / rows;
+  const paintBar = options.view === "bars" ? makeFestivalBrush(options.festival) : undefined;
+
+  return (lanes: Lane[], progress: number) => {
+    ctx.fillStyle = palette.background;
+    ctx.fillRect(0, 0, width, height);
+    ctx.fillStyle = palette.high;
+    ctx.font = "700 18px system-ui, sans-serif";
+    ctx.fillText("SORT ARENA", x, 33);
+    ctx.fillStyle = "#f4f1fa";
+    ctx.font = "800 30px system-ui, sans-serif";
+    ctx.fillText("Comparison Grid", x, 67);
+    ctx.fillStyle = "#bbc2d4";
+    ctx.font = "500 13px system-ui, sans-serif";
+    ctx.fillText(`${cards.length} sorts   /   ${entries.length / cards.length} input sets   /   ${seed}`, x, 88, width - 56);
+
+    cards.forEach(({ title, indexes }, cardIndex) => {
+      const left = x + cardIndex % columns * (cardW + gutter);
+      const y = top + Math.floor(cardIndex / columns) * (cardH + gutter);
+      ctx.fillStyle = "#ffffff10";
+      ctx.strokeStyle = palette.high + "52";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(left, y, cardW, cardH, 11);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#f4f1fa";
+      ctx.font = "700 18px system-ui, sans-serif";
+      ctx.fillText(title, left + 12, y + 25, cardW - 24);
+
+      const tileCols = indexes.length > 1 ? 2 : 1;
+      const tileRows = Math.ceil(indexes.length / tileCols);
+      const tileW = (cardW - 24 - 6 * (tileCols - 1)) / tileCols;
+      const tileH = (cardH - 43 - 5 * (tileRows - 1)) / tileRows;
+      indexes.forEach((index, tileIndex) => {
+        const lane = lanes[index];
+        const tileX = left + 12 + tileIndex % tileCols * (tileW + 6);
+        const tileY = y + 34 + Math.floor(tileIndex / tileCols) * (tileH + 5);
+        const chartHeight = tileH - 18;
+        const scale = Math.min(tileW / 240, chartHeight / 112);
+        ctx.save();
+        ctx.translate(tileX + (tileW - 240 * scale) / 2, tileY + (chartHeight - 112 * scale) / 2);
+        ctx.scale(scale, scale);
+        paintRaceChart(ctx, lane, 240, 112, options, paintBar);
+        ctx.restore();
+
+        ctx.fillStyle = lane.done ? palette.high : "#d8dce7";
+        ctx.font = "600 12px system-ui, sans-serif";
+        ctx.fillText(`${entries[index].group?.short ?? ""}  ·  ${lane.steps} steps`, tileX + 2, tileY + tileH - 4, tileW - 4);
+      });
+    });
+
+    ctx.fillStyle = "#ffffff29";
+    ctx.fillRect(x, height - 24, width - x * 2, 4);
+    ctx.fillStyle = palette.high;
+    ctx.fillRect(x, height - 24, (width - x * 2) * progress, 4);
+  };
+}
+
 export async function recordRace(
-  input: number[],
-  previous: [Lane, Lane],
+  entries: readonly VideoLane[],
   seed: string,
   chart: ChartOptions,
   settings: VideoSettings,
@@ -176,16 +265,17 @@ export async function recordRace(
       if (!await sound.enable()) throw new Error("無法啟用錄影音軌，可關閉影片音效後重試。");
     }
     signal.throwIfAborted();
-    const lanes: [Lane, Lane] = [
-      createLane(previous[0].algorithm, input, previous[0].tape),
-      createLane(previous[1].algorithm, input, previous[1].tape),
-    ];
-    const maxSteps = Math.max(...previous.map(lane =>
+    const lanes = entries.map(({ lane, input }) => createLane(lane.algorithm, input, lane.tape));
+    const maxSteps = Math.max(...entries.map(({ lane }) =>
       lane.tape.reduce((total, event) => total + Number(event.type === "compare" || event.type === "swap" || event.type === "write"), 0),
     ));
-    const min = Math.min(...input);
-    const max = Math.max(...input);
-    const paint = makeFramePainter(canvas, ctx, chart, seed);
+    const firstGroup = entries[0].group?.id;
+    const audioEntries = entries.map((entry, index) => ({ entry, index }))
+      .filter(({ entry }) => entry.group?.id === firstGroup).slice(0, 2);
+    const pitchRanges = audioEntries.map(({ entry, index }) => ({
+      index, min: Math.min(...entry.input), max: Math.max(...entry.input),
+    }));
+    const paint = firstGroup ? makeMatrixPainter(canvas, ctx, chart, entries, seed) : makeFramePainter(canvas, ctx, chart, seed);
     paint(lanes, 0);
     stream = canvas.captureStream(30);
     sound?.stream?.getAudioTracks().forEach(track => stream!.addTrack(track));
@@ -229,16 +319,20 @@ export async function recordRace(
           const elapsed = now - started;
           const progress = Math.max(0, Math.min(1, (elapsed - 400) / (exportTime - 1250)));
           const target = Math.round(progress * maxSteps);
-          for (const index of [0, 1] as const) {
-            const before = lanes[index];
+          const beforeFrame = sound ? lanes.slice() : null;
+          for (let index = 0; index < lanes.length; index++) {
             while (!lanes[index].done && lanes[index].steps < target) {
               lanes[index] = advanceLane(lanes[index], elapsed);
             }
-            const after = lanes[index];
-            if (!before.done && after.done) sound?.complete(after.algorithm, "both", index);
-            else if (before !== after && after.lastOperation) {
-              sound?.play(after.values[after.active[0]] ?? min, min, max, after.algorithm, after.lastOperation, "both", index);
-            }
+          }
+          if (sound && beforeFrame) {
+            pitchRanges.forEach(({ index, min, max }, pan) => {
+              const before = beforeFrame[index], after = lanes[index];
+              if (!before.done && after.done) sound.complete(after.algorithm, "both", pan);
+              else if (before !== after && after.lastOperation) {
+                sound.play(after.values[after.active[0]] ?? min, min, max, after.algorithm, after.lastOperation, "both", pan);
+              }
+            });
           }
           paint(lanes, progress);
           onProgress(Math.min(1, elapsed / exportTime));

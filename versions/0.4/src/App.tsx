@@ -34,6 +34,8 @@ import type { Lane } from "./player";
 import { candyCanePath, FESTIVAL_BARS, ThemeBackdrop, ThemeEmblem } from "./themeArt";
 import { VisualChart } from "./VisualChart";
 import { VisualControls } from "./VisualControls";
+import { MultiArena } from "./MultiArena";
+import { BattleVideoButton } from "./BattleVideoButton";
 import { VideoStudio } from "./VideoStudio";
 import { decodePhoto, PALETTES, parsePalette, type ChartOptions, type Palette as ChartPalette, type PaletteMode, type ViewMode } from "./visuals";
 import { DEFAULT_SOUND_VOLUME, MAX_SOUND_VOLUME, SOUND_PRESETS, SortAudio, type SoundPreset } from "./audio";
@@ -479,6 +481,7 @@ function LearningNotes() {
 
 export default function App() {
   const [tab, setTab] = useState<"arena" | "learn">("arena");
+  const [battleMode, setBattleMode] = useState<"duel" | "multi">("duel");
   const [race, setRace] = useState<Race>(() =>
     makeRace(INITIAL, "ARENA-2026", "隨機分布"),
   );
@@ -724,7 +727,7 @@ export default function App() {
         event.ctrlKey ||
         event.metaKey ||
         event.altKey ||
-        tab !== "arena" ||
+        tab !== "arena" || battleMode !== "duel" ||
         helpOpen || videoOpen
       )
         return;
@@ -739,7 +742,7 @@ export default function App() {
     };
     window.addEventListener("keydown", keyboard);
     return () => window.removeEventListener("keydown", keyboard);
-  }, [togglePlay, singleStep, tab, helpOpen, videoOpen]);
+  }, [togglePlay, singleStep, tab, battleMode, helpOpen, videoOpen]);
 
   useEffect(() => {
     const dialog = helpDialog.current;
@@ -748,14 +751,14 @@ export default function App() {
   }, [helpOpen]);
 
   useEffect(() => {
-    if (!playbackPanel.current) return;
+    if (battleMode !== "duel" || !playbackPanel.current) return;
     const observer = new IntersectionObserver(
       ([entry]) => setControlsVisible(entry.isIntersecting),
       { threshold: 0.2 },
     );
     observer.observe(playbackPanel.current);
     return () => observer.disconnect();
-  }, [tab]);
+  }, [tab, battleMode]);
 
   useEffect(
     () => () => {
@@ -995,6 +998,23 @@ export default function App() {
           <LearningNotes />
         ) : (
           <>
+            <div className="arena-mode-switch" role="group" aria-label="比較模式">
+              <button type="button" aria-pressed={battleMode === "duel"} onClick={() => setBattleMode("duel")}>
+                <GitCompareArrows size={15} /> 1 對 1
+              </button>
+              <button type="button" aria-pressed={battleMode === "multi"} onClick={() => {
+                if (raceRef.current.status === "running") togglePlay();
+                audio.current?.stop();
+                setBattleMode("multi");
+              }}>
+                <Layers3 size={15} /> 多人比較
+              </button>
+            </div>
+            {battleMode === "multi" ? (
+              <MultiArena chart={chart} audio={audio.current} sound={sound}
+                preset={soundPreset} volume={volume / 100} toggleSound={() => void toggleSound()} />
+            ) : (
+            <>
             <div className="page-intro">
               <div>
                 <div className="section-kicker">
@@ -1019,7 +1039,7 @@ export default function App() {
                   <GitCompareArrows size={16} />
                   選擇比較組合
                 </h2>
-                <span>共 {ALGORITHM_IDS.length} 種排序法</span>
+                <BattleVideoButton onClick={() => setVideoOpen(true)} />
               </div>
               <div className="algorithm-pair">
                 {race.lanes.map((lane, laneIndex) => {
@@ -1114,7 +1134,6 @@ export default function App() {
                 setUploadedPhoto(null);
                 setPhotoError("");
               }}
-              openVideo={() => setVideoOpen(true)}
             />
 
             <div className="arena-topline">
@@ -1561,6 +1580,8 @@ export default function App() {
               <Info size={13} />
               此處比較操作步數。播放時間包含視覺化延遲，不能代表演算法實際執行效能。
             </p>
+            </>
+            )}
           </>
         )}
       </main>
@@ -1573,7 +1594,7 @@ export default function App() {
           BUILT FOR CURIOSITY <Sparkles size={12} />
         </span>
       </footer>
-      {tab === "arena" &&
+      {tab === "arena" && battleMode === "duel" &&
         !controlsVisible &&
         (running || race.status === "paused") && (
           <aside className="floating-playback" aria-label="浮動播放控制">
@@ -1598,10 +1619,9 @@ export default function App() {
             </button>
           </aside>
         )}
-      {videoOpen && (
+      {videoOpen && battleMode === "duel" && (
         <VideoStudio
-          input={race.input}
-          lanes={race.lanes}
+          entries={race.lanes.map(lane => ({ lane, input: race.input }))}
           seed={race.seed}
           chart={chart}
           sound={sound}

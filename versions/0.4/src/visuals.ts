@@ -132,10 +132,11 @@ export function paintRaceChart(
   const step = TWO_PI / count;
   const cx = width / 2;
   const cy = height / 2;
-  const radius = Math.min(cx, cy) * 0.88;
-  const left = 30;
-  const bottom = height - 28;
-  const vertical = bottom - 25;
+  const compact = width <= 240;
+  const radius = Math.min(cx, cy) * (compact ? 0.94 : 0.88);
+  const left = compact ? 10 : 30;
+  const bottom = height - (compact ? 7 : 28);
+  const vertical = bottom - (compact ? 7 : 25);
   const spacing = (width - left * 2) / count;
 
   if (view === "wheel" || view === "spiral") {
