@@ -26,6 +26,29 @@ async function barHeights(page: Page, index: number) {
   );
 }
 
+async function expectHeaderLabelsToFit(page: Page) {
+  const header = page.locator('.header-display-controls');
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  await expect(header).toBeInViewport({ ratio: 1 });
+  const labels = await header.locator('select').evaluateAll(selects => selects.map(select => {
+    const style = getComputedStyle(select);
+    const label = (select as HTMLSelectElement).selectedOptions[0].text;
+    const probe = document.createElement('span');
+    probe.style.cssText = 'position: absolute; inset-inline-start: 0; visibility: hidden; white-space: nowrap';
+    probe.style.font = style.font;
+    probe.textContent = label;
+    document.body.append(probe);
+    const textWidth = probe.getBoundingClientRect().width;
+    probe.remove();
+    return { label, textWidth, availableWidth: select.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) };
+  }));
+  expect(labels).toHaveLength(3);
+  for (const { label, textWidth, availableWidth } of labels) {
+    expect(availableWidth + 1, label).toBeGreaterThanOrEqual(textWidth);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
+}
+
 interface ExportedResult {
   initialArray: number[];
   seed: string;
@@ -497,7 +520,7 @@ test('主題圖示、按鈕裝飾與面板積雪在手機首屏同時顯示', as
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   const [brandBox, themeBox] = await Promise.all([brand.boundingBox(), theme.boundingBox()]);
-  expect(brandBox!.x + brandBox!.width).toBeLessThan(themeBox!.x);
+  expect(brandBox!.y + brandBox!.height).toBeLessThanOrEqual(themeBox!.y);
   await start.click();
   await expect(page.getByRole('button', { name: '暫停競賽' })).toBeVisible();
 
@@ -904,6 +927,39 @@ test('主題旁可切換語言且能保留偏好', async ({ page }) => {
   await page.reload();
   await expect(page.getByRole('button', { name: 'Start race' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test.describe('手機裝置的頁首選單', () => {
+  test.use({ isMobile: true, hasTouch: true, deviceScaleFactor: 3 });
+
+  test('窄螢幕顯示完整的語言、字體和主題', async ({ page }) => {
+    const language = page.locator('.language-control select');
+    const size = page.locator('.font-control select');
+    const theme = page.locator('.theme-control select');
+    for (const width of [320, 390, 441]) {
+      await page.setViewportSize({ width, height: 740 });
+      for (const locale of ['zh-TW', 'en', 'ja', 'hi']) {
+        await language.selectOption(locale);
+        await size.selectOption('medium');
+        await theme.selectOption(locale === 'zh-TW' ? 'diwali' : 'halloween');
+        await expectHeaderLabelsToFit(page);
+      }
+    }
+  });
+});
+
+test('桌面大字體可顯示完整的節慶主題名稱', async ({ page }) => {
+  const language = page.locator('.language-control select');
+  const theme = page.locator('.theme-control select');
+  await page.locator('.font-control select').selectOption('large');
+  for (const width of [901, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const locale of ['zh-TW', 'en', 'ja', 'hi']) {
+      await language.selectOption(locale);
+      await theme.selectOption(locale === 'zh-TW' ? 'diwali' : 'halloween');
+      await expectHeaderLabelsToFit(page);
+    }
+  }
 });
 
 test('影片可指定音色、格式及畫素，自訂秒數限 1 至 30', async ({ page }) => {
