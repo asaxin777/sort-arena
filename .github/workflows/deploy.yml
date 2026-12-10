@@ -38,6 +38,7 @@ jobs:
             versions/0.3/package-lock.json
             versions/0.4/package-lock.json
             versions/0.5/package-lock.json
+            versions/0.6/package-lock.json
       - name: Install original dependencies
         run: npm ci --prefix baseline
       - name: Install dependencies
@@ -48,6 +49,8 @@ jobs:
         run: npm ci --prefix versions/0.4
       - name: Install 0.5 dependencies
         run: npm ci --prefix versions/0.5
+      - name: Install 0.6 dependencies
+        run: npm ci --prefix versions/0.6
       - name: Build original 0.1 site
         run: npm run build --prefix baseline
       - name: Build 0.2 site
@@ -66,14 +69,19 @@ jobs:
         run: npm run build --prefix versions/0.5
         env:
           PAGES_BASE: /sort-arena/0.5/
+      - name: Build 0.6 site
+        run: npm run build --prefix versions/0.6
+        env:
+          PAGES_BASE: /sort-arena/0.6/
       - name: Assemble versioned Pages site
         run: |
-          mkdir -p site/0.2 site/0.3 site/0.4 site/0.5
+          mkdir -p site/0.2 site/0.3 site/0.4 site/0.5 site/0.6
           cp -a baseline/dist/. site/
           cp -a dist/. site/0.2/
           cp -a versions/0.3/dist/. site/0.3/
           cp -a versions/0.4/dist/. site/0.4/
           cp -a versions/0.5/dist/. site/0.5/
+          cp -a versions/0.6/dist/. site/0.6/
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:

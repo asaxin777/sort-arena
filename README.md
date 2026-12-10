@@ -5,12 +5,14 @@
 ## 版本切換
 
 - `midterm`：0.1 基線，保留 Quick Sort 與 Bubble Sort。
-- `midterm 0.2`：八種演算法版本；本資料夾即為目前版本。
-- [版本差異紀錄](版本差異紀錄.md)：記錄 0.1 到 0.2 的功能與統計定義變更。
+- `midterm 0.2`：八種演算法雙跑道版本。
+- `versions/0.3`–`versions/0.5`：主題、多人比較、視覺工作室與排序 Playground。
+- `versions/0.6`：八種排序法 × 四種資料分布的熱力總覽。
+- [版本差異紀錄](版本差異紀錄.md)：記錄各版本功能差異。
 
 ## 線上體驗
 
-GitHub Pages 提供五個版本：[0.1 原版](https://asaxin777.github.io/sort-arena/)、[0.2](https://asaxin777.github.io/sort-arena/0.2/)、[0.3](https://asaxin777.github.io/sort-arena/0.3/)、[0.4](https://asaxin777.github.io/sort-arena/0.4/) 與 [0.5](https://asaxin777.github.io/sort-arena/0.5/)。GitHub Actions 會分別建置並發布五個版本。
+GitHub Pages 提供六個版本：[0.1 原版](https://asaxin777.github.io/sort-arena/)、[0.2](https://asaxin777.github.io/sort-arena/0.2/)、[0.3](https://asaxin777.github.io/sort-arena/0.3/)、[0.4](https://asaxin777.github.io/sort-arena/0.4/)、[0.5](https://asaxin777.github.io/sort-arena/0.5/) 與 [0.6](https://asaxin777.github.io/sort-arena/0.6/)。GitHub Actions 會分別建置並發布六個版本。
 
 ## 本機啟動
 
