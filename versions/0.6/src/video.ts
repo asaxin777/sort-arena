@@ -9,9 +9,15 @@ export type VideoLane = {
   group?: { id: string; label: string; short: string };
 };
 
+export const VIDEO_RESOLUTIONS = { small: [640, 360], medium: [960, 540], high: [1280, 720] } as const;
+export type VideoResolution = keyof typeof VIDEO_RESOLUTIONS;
+export type VideoFormat = 'auto' | 'webm' | 'mp4';
+
 export type VideoSettings = {
   seconds: number;
   portrait: boolean;
+  format: VideoFormat;
+  resolution: VideoResolution;
   audio: boolean;
   preset: SoundPreset;
   volume: number;
@@ -23,17 +29,28 @@ export function canRecordVideo(): boolean {
   return typeof MediaRecorder !== "undefined" && typeof HTMLCanvasElement.prototype.captureStream === "function";
 }
 
-function makeRecorder(stream: MediaStream): MediaRecorder {
-  const formats = ["video/webm;codecs=vp8,opus", "video/webm", "video/mp4"];
+const MIME_TYPES = {
+  webm: ["video/webm;codecs=vp8,opus", "video/webm"],
+  mp4: ["video/mp4"],
+};
+
+export function supportsVideoFormat(format: Exclude<VideoFormat, "auto">): boolean {
+  return canRecordVideo() && MIME_TYPES[format].some(type => MediaRecorder.isTypeSupported(type));
+}
+
+function makeRecorder(stream: MediaStream, format: VideoFormat, resolution: VideoResolution): MediaRecorder {
+  const videoBitsPerSecond = { small: 1_200_000, medium: 2_600_000, high: 4_500_000 }[resolution];
+  const formats = format === "auto" ? [...MIME_TYPES.webm, ...MIME_TYPES.mp4] : MIME_TYPES[format];
   for (const mimeType of formats) {
     if (!MediaRecorder.isTypeSupported(mimeType)) continue;
     try {
-      return new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 4_500_000 });
+      return new MediaRecorder(stream, { mimeType, videoBitsPerSecond });
     } catch {
-      // Try the next container if this encoder is unavailable on the device.
+      // Try another codec in the requested container.
     }
   }
-  return new MediaRecorder(stream, { videoBitsPerSecond: 4_500_000 });
+  if (format !== "auto") throw new Error("這台裝置無法使用指定格式錄影，請選擇另一種格式。");
+  return new MediaRecorder(stream, { videoBitsPerSecond });
 }
 
 function makeFestivalBrush(theme: string | undefined) {
@@ -87,8 +104,9 @@ function makeFestivalBrush(theme: string | undefined) {
 }
 
 function makeFramePainter(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D, options: ChartOptions, seed: string) {
-  const { width, height } = canvas;
-  const portrait = height > width;
+  const portrait = canvas.height > canvas.width;
+  const width = portrait ? 720 : 1280;
+  const height = portrait ? 1280 : 720;
   const panelWidth = portrait ? width - 88 : (width - 124) / 2;
   const panelHeight = portrait ? 466 : 462;
   const mode = VIEW_MODES.find(item => item.id === options.view)!.label;
@@ -96,6 +114,7 @@ function makeFramePainter(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext
   const [chartW, chartH] = chartSize(options.view);
 
   return (lanes: Lane[], progress: number) => {
+    ctx.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
     const { palette } = options;
     ctx.fillStyle = palette.background;
     ctx.fillRect(0, 0, width, height);
@@ -108,7 +127,7 @@ function makeFramePainter(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext
     ctx.textAlign = "left";
     ctx.fillStyle = palette.high;
     ctx.font = "700 20px system-ui, sans-serif";
-    ctx.fillText("SORT ARENA   /   0.4", 44, 58);
+    ctx.fillText("SORT ARENA   /   0.6", 44, 58);
     ctx.fillStyle = "#f7f3f5";
     ctx.font = "800 42px system-ui, sans-serif";
     ctx.fillText(portrait ? "Sorting Duel" : "Sorting Duel · " + mode, 44, 112);
@@ -161,9 +180,10 @@ function makeMatrixPainter(
   entries: readonly VideoLane[],
   seed: string,
 ) {
-  const { width, height } = canvas;
   const { palette } = options;
-  const portrait = height > width;
+  const portrait = canvas.height > canvas.width;
+  const width = portrait ? 720 : 1280;
+  const height = portrait ? 1280 : 720;
   const byAlgorithm = new Map<string, number[]>();
   entries.forEach(({ lane }, index) => {
     const indexes = byAlgorithm.get(lane.algorithm) ?? [];
@@ -183,6 +203,7 @@ function makeMatrixPainter(
   const paintBar = options.view === "bars" ? makeFestivalBrush(options.festival) : undefined;
 
   return (lanes: Lane[], progress: number) => {
+    ctx.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
     ctx.fillStyle = palette.background;
     ctx.fillRect(0, 0, width, height);
     ctx.fillStyle = palette.high;
@@ -249,9 +270,13 @@ export async function recordRace(
   if (!canRecordVideo()) throw new Error("這個瀏覽器不支援影片生成。");
   if (document.hidden) throw new Error("請切回此頁面再生成影片。");
 
+  if (!Number.isInteger(settings.seconds) || settings.seconds < 1 || settings.seconds > 30) {
+    throw new Error("影片長度必須是 1～30 秒的整數。");
+  }
   const canvas = document.createElement("canvas");
-  canvas.width = settings.portrait ? 720 : 1280;
-  canvas.height = settings.portrait ? 1280 : 720;
+  const [wide, short] = VIDEO_RESOLUTIONS[settings.resolution];
+  canvas.width = settings.portrait ? short : wide;
+  canvas.height = settings.portrait ? wide : short;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("無法建立影片畫布。");
 
@@ -278,13 +303,15 @@ export async function recordRace(
     paint(lanes, 0);
     stream = canvas.captureStream(30);
     sound?.stream?.getAudioTracks().forEach(track => stream!.addTrack(track));
-    const recorder = makeRecorder(stream);
+    const recorder = makeRecorder(stream, settings.format, settings.resolution);
     const chunks: Blob[] = [];
 
     return await new Promise<Recording>((resolve, reject) => {
       let frame = 0;
       let failure: unknown;
       const exportTime = settings.seconds * 1000;
+      const introTime = Math.min(400, exportTime * 0.1);
+      const outroTime = Math.min(850, exportTime * 0.18);
       const started = performance.now();
       const cleanup = () => {
         cancelAnimationFrame(frame);
@@ -316,7 +343,7 @@ export async function recordRace(
       function draw(now: number) {
         try {
           const elapsed = now - started;
-          const progress = Math.max(0, Math.min(1, (elapsed - 400) / (exportTime - 1250)));
+          const progress = Math.max(0, Math.min(1, (elapsed - introTime) / (exportTime - introTime - outroTime)));
           const target = Math.round(progress * maxSteps);
           const beforeFrame = sound ? lanes.slice() : null;
           for (let index = 0; index < lanes.length; index++) {

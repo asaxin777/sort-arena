@@ -551,7 +551,7 @@ test('影片工作室可生成含音效的直式影片並下載', async ({ page 
   await expect.poll(() => video.evaluate(element => [(element as HTMLVideoElement).videoWidth, (element as HTMLVideoElement).videoHeight])).toEqual([720, 1280]);
   const pending = page.waitForEvent('download');
   await download.click();
-  expect((await pending).suggestedFilename()).toMatch(/sort-arena-0\.4\.(webm|mp4)$/);
+  expect((await pending).suggestedFilename()).toMatch(/sort-arena-0\.6\.(webm|mp4)$/);
   await dialog.getByRole('button', { name: '關閉影片工作室' }).click();
   await expect(page.locator('canvas[data-view="wheel"]').first()).toHaveAttribute('data-values', initial!);
   await expect(page.getByRole('button', { name: '開始競賽' })).toBeVisible();
@@ -741,6 +741,7 @@ test('自訂演算法可加入 1 對 1、回放、重跑和多人比較', async 
 
   await page.getByRole('button', { name: '分布矩陣', exact: true }).click();
   const distributionMatrix = page.getByRole('region', { name: '演算法資料分布比較矩陣' });
+  await distributionMatrix.locator('summary').click();
   const includeCustom = distributionMatrix.getByRole('checkbox', { name: '加入自訂排序：My Gnome' });
   await expect(includeCustom).toBeEnabled();
   await includeCustom.check();
@@ -789,4 +790,65 @@ test('320px 手機打開即可看到比賽標題、兩側圖表與開始和影�
   await expect(page.getByRole('button', { name: '暫停競賽' })).toBeInViewport({ ratio: 1 });
   for (const chart of await charts.all()) await expect(chart).toBeInViewport({ ratio: 1 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+test('五級評價顏色不同，最大字級的矩陣也能在 320px 手機完整顯示', async ({ page }) => {
+  const size = page.getByLabel('字體大小');
+  await page.getByRole('button', { name: '分布矩陣' }).click();
+  const matrix = page.getByRole('region', { name: '演算法資料分布比較矩陣' });
+  const grades = matrix.locator('.grade-legend span');
+  await expect(grades).toHaveText(['佳', '優', '中', '差', '弱']);
+  expect(new Set(await grades.evaluateAll(nodes => nodes.map(node => getComputedStyle(node).backgroundColor))).size).toBe(5);
+  const badge = matrix.locator('.heat-best-label').first();
+  await expect(badge).toHaveCSS('font-size', '15px');
+  await size.selectOption('medium');
+  await expect(badge).toHaveCSS('font-size', '18px');
+  await size.selectOption('large');
+  await expect(badge).toHaveCSS('font-size', '21px');
+  await page.setViewportSize({ width: 320, height: 480 });
+  await expect(badge).toHaveCSS('font-size', '15px');
+  await expect(matrix.getByRole('table')).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await page.reload();
+  await expect(size).toHaveValue('large');
+});
+
+test('主題旁可切換語言且能保留偏好', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 480 });
+  await page.getByLabel('語言').selectOption('ja');
+  await expect(page.getByRole('heading', { name: 'アルゴリズム対戦' })).toBeVisible();
+  await page.getByLabel('言語', { exact: true }).selectOption('hi');
+  await expect(page.getByRole('button', { name: 'वीडियो बनाएँ' })).toBeVisible();
+  await page.getByLabel('भाषा').selectOption('en');
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Start race' })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('影片可指定音色、格式及畫素，自訂秒數限 1 至 30', async ({ page }) => {
+  await page.getByRole('button', { name: '影片生成' }).click();
+  const dialog = page.getByRole('dialog', { name: '影片工作室' });
+  const generate = dialog.getByRole('button', { name: '生成影片', exact: true });
+  await dialog.getByLabel('影片長度').selectOption('custom');
+  const seconds = dialog.getByLabel('自訂影片秒數');
+  for (const invalid of ['-1', '0', '31', '1.5', '']) {
+    await seconds.fill(invalid);
+    await expect(generate).toBeDisabled();
+  }
+  await seconds.fill('30');
+  await expect(generate).toBeEnabled();
+  await seconds.fill('2');
+  await dialog.getByLabel('加入排序音效').check();
+  await dialog.getByLabel('影片音效風格').selectOption('laser');
+  await expect(dialog.getByLabel('影片音效風格')).toHaveValue('laser');
+  await dialog.getByLabel('畫素', { exact:true }).selectOption('small');
+  await dialog.getByLabel('影片格式').selectOption('webm');
+  await generate.click();
+  const download = dialog.getByRole('link', { name: '下載影片' });
+  await expect(download).toBeVisible({ timeout: 12000 });
+  await expect(download).toHaveAttribute('download', /\.webm$/);
+  await expect.poll(() => dialog.locator('video').evaluate(element => {
+    const video = element as HTMLVideoElement;
+    return [video.videoWidth, video.videoHeight];
+  })).toEqual([360, 640]);
 });

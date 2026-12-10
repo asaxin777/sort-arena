@@ -40,6 +40,7 @@ import { DistributionMatrix } from "./DistributionMatrixPage";
 import { BattleVideoButton } from "./BattleVideoButton";
 import { Playground } from "./Playground";
 import { VersionUpdates } from "./VersionUpdates";
+import { LANGUAGES, useLanguage, type Language } from "./language";
 import { readCustomProgram, runCustomSort, type CustomProgram } from "./customSort";
 import { VideoStudio } from "./VideoStudio";
 import { decodePhoto, PALETTES, parsePalette, type ChartOptions, type Palette as ChartPalette, type PaletteMode, type ViewMode } from "./visuals";
@@ -185,8 +186,9 @@ function LanePanel({
   const [hover, setHover] = useState<number | null>(null);
   const n = lane.values.length;
   const max = Math.max(...lane.values, 1);
+  const { t } = useLanguage();
   const title = laneTitle(lane);
-  const stateText = lane.done ? "已完成" : replay ? "回放中" : STATUS[status];
+  const stateText = t(lane.done ? "已完成" : replay ? "回放中" : STATUS[status]);
   return (
     <section
       className={`lane ${lane.algorithm}`}
@@ -343,7 +345,7 @@ function LanePanel({
         <div>
           <span>
             <GitCompareArrows size={13} />
-            比較次數
+            {t("比較次數")}
           </span>
           <strong data-testid={`${lane.algorithm}-comparisons`}>
             {format(lane.comparisons)}
@@ -352,7 +354,7 @@ function LanePanel({
         <div>
           <span>
             <ArrowDownUp size={13} />
-            交換次數
+            {t("交換次數")}
           </span>
           <strong data-testid={`${lane.algorithm}-swaps`}>
             {format(lane.swaps)}
@@ -361,7 +363,7 @@ function LanePanel({
         <div>
           <span>
             <Code2 size={13} />
-            寫入次數
+            {t("寫入次數")}
           </span>
           <strong data-testid={`${lane.algorithm}-writes`}>
             {format(lane.writes)}
@@ -370,7 +372,7 @@ function LanePanel({
         <div>
           <span>
             <Layers3 size={13} />
-            操作步數
+            {t("操作步數")}
           </span>
           <strong data-testid={`${lane.algorithm}-steps`}>
             {format(lane.steps)}
@@ -379,7 +381,7 @@ function LanePanel({
         <div>
           <span>
             <Gauge size={13} />
-            {replay ? "原播放時間" : "播放時間"}
+            {t(replay ? "原播放時間" : "播放時間")}
           </span>
           <strong className="time">
             {duration(
@@ -404,7 +406,7 @@ function LanePanel({
         aria-expanded={showCode}
       >
         <Code2 size={14} />
-        {showCode ? "收起" : "展開"}{lane.program ? "程式碼" : "虛擬碼"}
+        {t(showCode ? "收起" : "展開")}{t(lane.program ? "程式碼" : "虛擬碼")}
         <ChevronDown size={14} className={showCode ? "rotated" : ""} />
       </button>
       {showCode && (
@@ -425,6 +427,7 @@ function LanePanel({
 }
 
 function LearningNotes() {
+  const { t } = useLanguage();
   const [expanded, setExpanded] = useState<Partial<Record<(typeof ALGORITHM_IDS)[number], boolean>>>({});
 
   return (
@@ -452,7 +455,7 @@ function LearningNotes() {
                   <dd>{algorithm.complexity}</dd>
                 </div>
                 <div>
-                  <dt>虛擬碼</dt>
+                  <dt>{t("虛擬碼")}</dt>
                   <dd>{PSEUDOCODE[id].length} 個步驟</dd>
                 </div>
               </dl>
@@ -514,6 +517,11 @@ function LearningNotes() {
 }
 
 export default function App() {
+  const { language, setLanguage, t } = useLanguage();
+  const [fontSize, setFontSize] = useState(() => {
+    const value = readPreference("sort-arena-font-size");
+    return value === "medium" || value === "large" ? value : "small";
+  });
   const [tab, setTab] = useState<"arena" | "learn" | "playground">("arena");
   const [customProgram, setCustomProgram] = useState(() => readCustomProgram(readPreference("sort-arena-custom-sort")));
   const [preparingRace, setPreparingRace] = useState(false);
@@ -1008,7 +1016,7 @@ export default function App() {
   const maxSteps = result ? Math.max(...result.lanes.map((l) => l.steps)) : 0;
 
   return (
-    <div ref={shell} className="app-shell" data-theme={theme}>
+    <div ref={shell} className="app-shell" data-theme={theme} data-font-size={fontSize}>
       <ThemeBackdrop theme={theme} />
       <header className="site-header">
         <a
@@ -1043,14 +1051,14 @@ export default function App() {
             onClick={() => setTab("arena")}
           >
             <FlaskConical size={15} />
-            實驗場
+            {t("實驗場")}
           </button>
           <button
             className={tab === "learn" ? "selected" : ""}
             onClick={() => setTab("learn")}
           >
             <BookOpen size={15} />
-            學習筆記
+            {t("學習筆記")}
           </button>
           <button className={tab === "playground" ? "selected" : ""} onClick={() => {
             if (raceRef.current.status === "running") togglePlay();
@@ -1066,26 +1074,46 @@ export default function App() {
           onClick={() => setHelpOpen(!helpOpen)}
         >
           <Keyboard size={19} />
-          <span>快捷鍵</span>
+          <span>{t("快捷鍵")}</span>
         </button>
+        <div className="header-display-controls">
         <label className="theme-control">
           <Palette size={15} />
           <select
-            aria-label="視覺主題"
+            aria-label={t("視覺主題")}
             value={theme}
             onChange={(event) => setTheme(event.target.value as ThemeId)}
           >
             {THEME_GROUPS.map((group) => (
-              <optgroup key={group.label} label={group.label}>
+              <optgroup key={group.label} label={t(group.label)}>
                 {group.options.map((option) => (
                   <option key={option.id} value={option.id}>
-                    {option.label}
+                    {t(option.label)}
                   </option>
                 ))}
               </optgroup>
             ))}
           </select>
         </label>
+        <label className="display-select language-control">
+          <select aria-label={t("語言")} title={t("語言")} value={language}
+            onChange={event => setLanguage(event.target.value as Language)}>
+            {LANGUAGES.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
+          </select>
+        </label>
+        <label className="display-select font-control">
+          <select aria-label={t("字體大小")} title={t("字體大小")} value={fontSize}
+            onChange={event => {
+              const value = event.target.value as typeof fontSize;
+              setFontSize(value);
+              savePreference("sort-arena-font-size", value);
+            }}>
+            <option value="small">{t("小")}</option>
+            <option value="medium">{t("中")}</option>
+            <option value="large">{t("大")}</option>
+          </select>
+        </label>
+        </div>
       </header>
       <main>
         {tab === "learn" ? (
@@ -1106,24 +1134,30 @@ export default function App() {
           }} />
         ) : (
           <>
-            <div className="arena-mode-switch" role="group" aria-label="比較模式">
+            <div className="arena-toolbar">
+            <div className="arena-mode-switch" role="group" aria-label={t("比較模式")}>
               <button type="button" aria-pressed={battleMode === "duel"} onClick={() => setBattleMode("duel")}>
-                <GitCompareArrows size={15} /> 1 對 1
+                <GitCompareArrows size={15} /> {t("1 對 1")}
               </button>
               <button type="button" aria-pressed={battleMode === "multi"} onClick={() => {
                 if (raceRef.current.status === "running") togglePlay();
                 audio.current?.stop();
                 setBattleMode("multi");
               }}>
-                <Layers3 size={15} /> 多人比較
+                <Layers3 size={15} /> {t("多人比較")}
               </button>
               <button type="button" aria-pressed={battleMode === "matrix"} onClick={() => {
                 if (raceRef.current.status === "running") togglePlay();
                 audio.current?.stop();
                 setBattleMode("matrix");
               }}>
-                <Grid3X3 size={15} /> 分布矩陣
+                <Grid3X3 size={15} /> {t("分布矩陣")}
               </button>
+            </div>
+            {battleMode === "duel" && <div className="duel-brandline">
+              <h1>{language === "zh-TW" ? "讓演算法，跑給你看。" : "Sort Arena"}</h1>
+              <span className="duel-compact-pair">{laneTitle(race.lanes[0])} <b>vs.</b> {laneTitle(race.lanes[1])}</span>
+            </div>}
             </div>
             {battleMode === "matrix" ? (
               <DistributionMatrix program={customProgram} onGoPlayground={() => setTab("playground")} />
@@ -1132,44 +1166,26 @@ export default function App() {
                 preset={soundPreset} volume={volume / 100} toggleSound={() => void toggleSound()} />
             ) : (
             <>
-            <div className="page-intro duel-intro">
-              <div>
-                <div className="section-kicker">
-                  <span className="live-dot" /> INTERACTIVE SORTING LAB
-                </div>
-                <h1>
-                  讓演算法，<span>跑給你看。</span>
-                </h1>
-                <p>同一份資料，任選兩種排序策略。看見每一步，也聽見每個數值。</p>
-              </div>
-              <div className="intro-tag">
-                <span>{laneTitle(race.lanes[0]).toUpperCase()}</span>
-                <b>vs.</b>
-                <span>{laneTitle(race.lanes[1]).toUpperCase()}</span>
-                <span className="tag-dot" />
-              </div>
-            </div>
-
             <div className="arena-topline duel-topline">
               <div>
                 <span className={`status-dot ${running ? "pulsing" : ""}`} />
-                <h2>雙演算法競技場</h2>
+                <h2>{t("雙演算法競技場")}</h2>
                 <span className="race-mode">SPLIT-SCREEN RACE</span>
               </div>
               <span className="current-data">
-                {race.distribution}
+                {t(race.distribution)}
                 <span>·</span>
                 {race.input.length} 個元素<span>·</span>
                 <code>{race.seed}</code>
               </span>
-              <a className="duel-settings-link" href="#arena-settings">設定</a>
+              <a className="duel-settings-link" href="#arena-settings">{t("設定")}</a>
             </div>
 
-            <section className="algorithm-controls" ref={playbackPanel} aria-label="排序法設定">
+            <section className="algorithm-controls" ref={playbackPanel} aria-label={t("排序法設定")}>
               <div className="panel-topline">
                 <h2>
                   <GitCompareArrows size={16} />
-                  選擇比較組合
+                  {t("選擇比較組合")}
                 </h2>
               </div>
               <div className="algorithm-pair">
@@ -1177,9 +1193,9 @@ export default function App() {
                   const other = race.lanes[1 - laneIndex].algorithm;
                   return (
                     <label key={laneIndex}>
-                      {laneIndex === 0 ? "左側演算法" : "右側演算法"}
+                      {t(laneIndex === 0 ? "左側演算法" : "右側演算法")}
                       <select
-                        aria-label={laneIndex === 0 ? "左側演算法" : "右側演算法"}
+                        aria-label={t(laneIndex === 0 ? "左側演算法" : "右側演算法")}
                         value={lane.algorithm}
                         disabled={race.status !== "idle" || preparingRace}
                         onChange={(event) => {
@@ -1219,25 +1235,19 @@ export default function App() {
                 ) : (
                   <Play size={17} fill="currentColor" />
                 )}
-                {running
-                  ? "暫停競賽"
-                  : race.status === "paused"
-                    ? "繼續競賽"
-                    : race.status === "completed"
-                      ? "再比一次"
-                      : "開始競賽"}
+                {t(running ? "暫停競賽" : race.status === "paused" ? "繼續競賽" : race.status === "completed" ? "再比一次" : "開始競賽")}
                 <kbd>Space</kbd>
               </button>
               <BattleVideoButton onClick={() => setVideoOpen(true)} disabled={preparingRace} />
               <button
                 className="secondary-button step-button"
-                aria-label="單步"
+                aria-label={t("單步")}
                 disabled={race.status !== "paused"}
                 onClick={singleStep}
                 title="暫停後使用右方向鍵單步執行"
               >
                 <SkipForward size={16} />
-                <span>單步</span>
+                <span>{t("單步")}</span>
               </button>
               <button
                 className="icon-button reset-button"
@@ -1315,7 +1325,7 @@ export default function App() {
             />
 
             {view !== "photo" && (
-            <section className="data-panel" aria-label="資料設定">
+            <section className="data-panel" aria-label={t("資料設定")}>
               <div className="panel-topline">
                 <h2>
                   <Dices size={16} />
@@ -1330,13 +1340,13 @@ export default function App() {
                   }}
                 >
                   <Code2 size={14} />
-                  自訂陣列
+                  {t("自訂陣列")}
                   <ArrowRight size={13} />
                 </button>
               </div>
               <div className="data-controls">
                 <label className="distribution-field">
-                  資料分布
+                  {t("資料分布")}
                   <div className="select-wrap">
                     <select
                       value={mode}
@@ -1354,12 +1364,12 @@ export default function App() {
                 </label>
                 <label className="size-field">
                   <span>
-                    元素數量 <b>{size}</b>
+                    {t("元素數量")} <b>{size}</b>
                   </span>
                   <div className="range-field">
                     <span>10</span>
                     <input
-                      aria-label="元素數量"
+                      aria-label={t("元素數量")}
                       type="range"
                       min="10"
                       max="100"
@@ -1387,7 +1397,7 @@ export default function App() {
                     onClick={() => applyData()}
                   >
                     <Layers3 size={15} />
-                    套用資料
+                    {t("套用資料")}
                   </button>
                   <button
                     className="icon-button shuffle-button"
@@ -1486,7 +1496,7 @@ export default function App() {
                 <div className="speed-control">
                   <label htmlFor="speed">
                     <Gauge size={15} />
-                    播放速度
+                    {t("播放速度")}
                     <span>
                       <b>{speed}</b> 步／秒
                     </span>
@@ -1515,7 +1525,7 @@ export default function App() {
                 </div>
                 <div className="playback-status">
                   <span className={`status-dot ${running ? "pulsing" : ""}`} />
-                  {STATUS[race.status]}
+                  {t(STATUS[race.status])}
                   <span className="step-count">
                     STEP {format(race.tick).padStart(3, "0")}
                   </span>
@@ -1529,7 +1539,7 @@ export default function App() {
                   disabled={soundStarting}
                 >
                   {sound ? <Volume2 size={17} /> : <VolumeX size={17} />}
-                  排序音效
+                  {t("排序音效")}
                   <span className="toggle-track">
                     <i />
                   </span>
@@ -1545,10 +1555,10 @@ export default function App() {
                   測試音效
                 </button>
                 <div className="volume-control">
-                  <label htmlFor="volume">音量</label>
+                  <label htmlFor="volume">{t("音量")}</label>
                   <input
                     id="volume"
-                    aria-label="音量"
+                    aria-label={t("音量")}
                     type="range"
                     min="0"
                     max={MAX_SOUND_VOLUME}
@@ -1561,7 +1571,7 @@ export default function App() {
                   <span>{volume}%</span>
                 </div>
                 <label className="audio-source">
-                  音效風格
+                  {t("音效風格")}
                   <select
                     value={soundPreset}
                     onChange={(event) => {
@@ -1739,7 +1749,7 @@ export default function App() {
               aria-label="浮動單步執行"
             >
               <SkipForward size={15} />
-              單步
+              {t("單步")}
             </button>
           </aside>
         )}

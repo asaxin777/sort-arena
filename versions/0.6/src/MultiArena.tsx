@@ -1,3 +1,4 @@
+import { useLanguage } from "./language";
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, Layers3, Pause, Play, RotateCcw, Volume2, VolumeX } from "lucide-react";
 import { ALGORITHMS, ALGORITHM_IDS, generateData, type Algorithm, type Distribution, type SortEvent } from "./engine";
@@ -22,6 +23,7 @@ type RunStatus = "idle" | "running" | "paused" | "done";
 const MiniTile = memo(function MiniTile({ entry, chart, winner }: {
   entry: VideoLane; chart: ChartOptions; winner: boolean;
 }) {
+  const { t } = useLanguage();
   const ref = useRef<HTMLCanvasElement>(null);
   const { lane, group } = entry;
   useLayoutEffect(() => {
@@ -38,7 +40,7 @@ const MiniTile = memo(function MiniTile({ entry, chart, winner }: {
         aria-label={`${laneTitle(lane)} · ${group?.label} · ${lane.steps} 步`} />
       <div className="matrix-tile-meta">
         <span>{group?.short}</span>
-        <strong>{lane.steps}{lane.done && <Check size={10} aria-label="已完成" />}</strong>
+        <strong>{lane.steps}{lane.done && <Check size={10} aria-label={t("已完成")} />}</strong>
       </div>
     </div>
   );
@@ -55,6 +57,7 @@ type Props = {
 };
 
 export function MultiArena({ program, chart, audio, sound, preset, volume, toggleSound }: Props) {
+  const { t } = useLanguage();
   const [algorithms, setAlgorithms] = useState<readonly Algorithm[]>(ALGORITHM_IDS);
   const [groups, setGroups] = useState<readonly Distribution[]>(["random"]);
   const [size, setSize] = useState(24);
@@ -88,7 +91,7 @@ export function MultiArena({ program, chart, audio, sound, preset, volume, toggl
       try {
         return (await runCustomSort(compilation.program.code, input, controller.signal)).tape;
       } catch (cause) {
-        throw new Error(`${group.label}：${cause instanceof Error ? cause.message : String(cause)}`);
+        throw new Error(`${t(group.label)}：${cause instanceof Error ? cause.message : String(cause)}`);
       }
     })).then(tapes => {
       if (!controller.signal.aborted) setCompiled({ compilation, tapes });
@@ -217,14 +220,14 @@ export function MultiArena({ program, chart, audio, sound, preset, volume, toggl
     <section ref={arena} className="matrix-arena" aria-label="多人比較競技場">
       <div className="matrix-controls">
         <div className="matrix-heading">
-          <h1><Layers3 size={17} /> 多人比較</h1>
+          <h1><Layers3 size={17} /> {t("多人比較")}</h1>
           <span role="status">{isRunning || status === "paused" ? `完成 ${finished} / ${entries.length}` :
             status === "done" ? `全部完成 · ${entries.length} 場` : `${selected.length} 種演算法 × ${groups.length} 組資料`}</span>
         </div>
         <div className="matrix-transport">
           <button type="button" className={`play-button ${isRunning ? "is-running" : ""}`} onClick={toggleRace} disabled={!ready}>
             {isRunning ? <Pause size={16} /> : <Play size={16} />}
-            {isRunning ? "暫停比較" : status === "paused" ? "繼續比較" : status === "done" ? "重新比較" : "開始比較"}
+            {t(isRunning ? "暫停比較" : status === "paused" ? "繼續比較" : status === "done" ? "重新比較" : "開始比較")}
           </button>
           <button type="button" className="icon-button" aria-label="重置多人比較" onClick={reset}><RotateCcw size={16} /></button>
           <button type="button" className="icon-button" aria-label="多人排序音效" aria-pressed={sound} onClick={toggleSound}>
@@ -235,7 +238,7 @@ export function MultiArena({ program, chart, audio, sound, preset, volume, toggl
       </div>
 
       <details className="matrix-settings">
-        <summary><span>比較設定</span><span>{size} 個元素 · {seed}</span><ChevronDown size={13} /></summary>
+        <summary><span>{t("比較設定")}</span><span>{size} 個元素 · {seed}</span><ChevronDown size={13} /></summary>
         <div className="matrix-config">
           <fieldset disabled={isRunning}>
             <legend>演算法</legend>
@@ -249,8 +252,8 @@ export function MultiArena({ program, chart, audio, sound, preset, volume, toggl
             {program && <p className="matrix-note">最多選八種。若已滿，取消一種內建演算法後可勾選自訂席位。</p>}
           </fieldset>
           <fieldset disabled={isRunning}>
-            <legend>資料分布</legend>
-            <button className="text-button" type="button" onClick={() => { reset(); setGroups(DATASETS.map(group => group.id)); }}>全選四組資料</button>
+            <legend>{t("資料分布")}</legend>
+            <button className="text-button" type="button" onClick={() => { reset(); setGroups(DATASETS.map(group => group.id)); }}>{t("全選四組資料")}</button>
             <div className="matrix-checks">{DATASETS.map(group => (
               <label key={group.id}><input type="checkbox" checked={groups.includes(group.id)}
                 disabled={groups.length === 1 && groups.includes(group.id)} onChange={() => toggleDataset(group)} />
@@ -259,19 +262,19 @@ export function MultiArena({ program, chart, audio, sound, preset, volume, toggl
             ))}</div>
           </fieldset>
           <div className="matrix-config-row">
-            <label>元素數量
+            <label>{t("元素數量")}
               <select value={size} disabled={isRunning} onChange={event => { reset(); setSize(+event.target.value); }}>
                 {[16, 24, 32, 48].map(count => <option key={count} value={count}>{count}</option>)}
               </select>
             </label>
-            <label>播放速度
+            <label>{t("播放速度")}
               <select value={speed} onChange={event => setSpeed(+event.target.value)}>
                 {[30, 60, 90, 180, 300].map(value => <option key={value} value={value}>{value} 步／秒</option>)}
               </select>
             </label>
-            <label>圖表
+            <label>{t("圖表")}
               <select value={view} onChange={event => setView(event.target.value as typeof view)}>
-                {VIEW_MODES.filter(mode => mode.id !== "photo").map(mode => <option key={mode.id} value={mode.id}>{mode.label}</option>)}
+                {VIEW_MODES.filter(mode => mode.id !== "photo").map(mode => <option key={mode.id} value={mode.id}>{t(mode.label)}</option>)}
               </select>
             </label>
             <button className="secondary-button" type="button" disabled={isRunning}

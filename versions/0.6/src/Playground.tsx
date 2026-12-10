@@ -1,3 +1,4 @@
+import { useLanguage } from "./language";
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, BookOpen, Code2, FlaskConical, Play } from "lucide-react";
 import guide from "../Playground 演算法範例.md?raw";
@@ -17,6 +18,7 @@ export function Playground({ saved, onSave, onArena }: {
   onSave: (program: CustomProgram) => void;
   onArena: () => void;
 }) {
+  const { t } = useLanguage();
   const [name, setName] = useState(saved?.name ?? EXAMPLES[0].name);
   const [code, setCode] = useState(saved?.code ?? EXAMPLES[0].code);
   const [input, setInput] = useState("16, 7, 28, 7, 4, 20, 12");
@@ -101,10 +103,10 @@ export function Playground({ saved, onSave, onArena }: {
   } : null;
 
   return (
-    <section className="playground" aria-label="排序 Playground">
+    <section className="playground" aria-label={t("排序 Playground")}>
       <header className="playground-header">
         <div>
-          <h1><Code2 size={26} /> 排序 Playground</h1>
+          <h1><Code2 size={26} /> {t("排序 Playground")}</h1>
           <p>用 JavaScript（ES5）寫出 <code>function sort()</code>，試跑後加入競賽。</p>
         </div>
         <a className="playground-guide-link" href={guideUrl} download="Playground 演算法範例.md">
@@ -115,10 +117,10 @@ export function Playground({ saved, onSave, onArena }: {
       <div className="playground-grid">
         <section className="playground-panel" aria-label="程式編輯器">
           <div className="playground-fields">
-            <label>演算法名稱
+            <label>{t("演算法名稱")}
               <input value={name} maxLength={32} disabled={busy} onChange={event => { setName(event.target.value); clearPreview(); }} />
             </label>
-            <label>載入範例
+            <label>{t("載入範例")}
               <select value="" disabled={busy} onChange={event => {
                 const example = EXAMPLES[+event.target.value];
                 if (!example) return;
@@ -131,19 +133,19 @@ export function Playground({ saved, onSave, onArena }: {
               </select>
             </label>
           </div>
-          <label className="playground-code">演算法程式碼
+          <label className="playground-code">{t("演算法程式碼")}
             <textarea value={code} rows={18} maxLength={12000} spellCheck={false} autoCapitalize="off" disabled={busy}
               onChange={event => { setCode(event.target.value); clearPreview(); }} />
           </label>
-          <label className="playground-input">試跑資料
+          <label className="playground-input">{t("試跑資料")}
             <input value={input} disabled={busy} onChange={event => { setInput(event.target.value); clearPreview(); }} />
           </label>
           <div className="playground-actions">
-            <button className="secondary-button" disabled={busy} onClick={() => void run(false)}><Play size={16} /> 試跑程式</button>
+            <button className="secondary-button" disabled={busy} onClick={() => void run(false)}><Play size={16} /> {t("試跑程式")}</button>
             <button className="play-button" disabled={busy} onClick={() => void run(true)}>
-              <FlaskConical size={16} /> 加入競賽
+              <FlaskConical size={16} /> {t("加入競賽")}
             </button>
-            {saved && <button className="text-button" onClick={onArena}>前往競賽 <ArrowRight size={15} /></button>}
+            {saved && <button className="text-button" onClick={onArena}>{t("前往競賽")} <ArrowRight size={15} /></button>}
           </div>
           {busy && <p role="status">正在驗證程式…</p>}
           {error && <p className="custom-race-error" role="alert">{error}</p>}
@@ -152,8 +154,8 @@ export function Playground({ saved, onSave, onArena }: {
         </section>
 
         <aside className="playground-aside">
-          <section className="playground-panel" aria-label="試跑預覽">
-            <h2>試跑預覽</h2>
+          <section className="playground-panel" aria-label={t("試跑預覽")}>
+            <h2>{t("試跑預覽")}</h2>
             {preview && previewChart ? (
               <>
                 <VisualChart lane={preview.lane} title={preview.lane.program?.name ?? name} options={previewChart} />
@@ -163,7 +165,7 @@ export function Playground({ saved, onSave, onArena }: {
                       onChange={event => seek(+event.target.value)} />
                   </label>
                   <ul aria-label="操作統計">
-                    <li>比較 <b>{preview.lane.comparisons}</b></li>
+                    <li>{t("比較")} <b>{preview.lane.comparisons}</b></li>
                     <li>交換 <b>{preview.lane.swaps}</b></li>
                     <li>寫入 <b>{preview.lane.writes}</b></li>
                   </ul>

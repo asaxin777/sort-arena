@@ -1,3 +1,4 @@
+import { useLanguage } from "./language";
 import { useRef } from "react";
 import { AudioLines, ChartNoAxesColumn, CircleDot, Grid2X2, ImagePlus, Orbit, Palette, Shuffle, Upload } from "lucide-react";
 import { VIEW_MODES, type PaletteMode, type Palette as Colors, type ViewMode } from "./visuals";
@@ -26,11 +27,12 @@ type Props = {
 };
 
 export function VisualControls(props: Props) {
+  const { t } = useLanguage();
   const file = useRef<HTMLInputElement>(null);
   return (
-    <section id="arena-settings" className="visual-studio" aria-label="視覺工作室">
+    <section id="arena-settings" className="visual-studio" aria-label={t("視覺工作室")}>
       <div className="studio-heading">
-        <h2><Palette size={17} /> 視覺工作室</h2>
+        <h2><Palette size={17} /> {t("視覺工作室")}</h2>
       </div>
       <div className="shape-picker" role="group" aria-label="視覺模式">
         {VIEW_MODES.map(({ id, label }) => {
@@ -38,15 +40,15 @@ export function VisualControls(props: Props) {
           return <button key={id} type="button" aria-pressed={props.view === id}
             disabled={props.running && ((id === "photo") !== (props.view === "photo"))}
             onClick={() => props.setView(id)}>
-            <Icon size={19} /> {label}
+            <Icon size={19} /> {t(label)}
           </button>;
         })}
       </div>
       <div className="studio-settings">
         <label className="studio-palette">
-          圖表配色
+          {t("圖表配色")}
           <select value={props.paletteMode} onChange={event => props.setPaletteMode(event.target.value as PaletteMode)}>
-            <option value="theme">跟隨主題</option>
+            <option value="theme">{t("跟隨主題")}</option>
             <option value="aurora">極光漸層</option>
             <option value="sunset">餘暉</option>
             <option value="ocean">海藍</option>
