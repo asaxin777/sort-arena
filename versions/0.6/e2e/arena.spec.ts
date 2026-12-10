@@ -568,6 +568,7 @@ test('分布矩陣一次比較八種演算法與四種資料分布', async ({ pa
     await expect(matrix.locator(`.heat-cell[data-distribution="${distribution}"][data-best="true"]`)).not.toHaveCount(0);
     await expect(matrix.locator(`.heat-cell[data-distribution="${distribution}"][data-best="true"] .heat-best-label`)).not.toHaveCount(0);
   }
+  await expect(matrix.locator('.heat-best-label').first()).toHaveCSS('font-size', '15px');
 
   await matrix.getByLabel('熱力圖指標').selectOption('steps');
   await expect(matrix.getByLabel('熱力圖指標')).toHaveValue('steps');

@@ -3544,12 +3544,12 @@ footer > span:last-child {
 }
 .heat-cell .heat-best-label {
   margin-top: 2px;
-  padding: 3px 8px;
+  padding: 4px 11px;
   border: 1px solid #eeff9c;
   border-radius: 999px;
   background: #d8f56a;
   color: #17200c;
-  font-size: 11px;
+  font-size: 15px;
   font-weight: 800;
   line-height: 1.15;
 }
