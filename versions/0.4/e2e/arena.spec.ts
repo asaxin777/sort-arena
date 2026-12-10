@@ -542,6 +542,13 @@ test('影片工作室可生成含音效的直式影片並下載', async ({ page 
 
 test('手機同屏可執行八種演算法與四組資料的 32 格比較', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 480 });
+  await page.addInitScript(() => {
+    const getProperty = CSSStyleDeclaration.prototype.getPropertyValue;
+    CSSStyleDeclaration.prototype.getPropertyValue = function (name) {
+      return ['--orange', '--green', '--theme-bg'].includes(name) ? '' : getProperty.call(this, name);
+    };
+  });
+  await page.reload();
   await page.getByRole('button', { name: '多人比較', exact: true }).click();
   const arena = page.getByRole('region', { name: '多人比較競技場' });
   await arena.getByText('比較設定', { exact: true }).click();

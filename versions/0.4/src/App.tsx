@@ -546,13 +546,23 @@ export default function App() {
 
   useLayoutEffect(() => {
     if (!shell.current) return;
-    const style = getComputedStyle(shell.current);
-    setThemePalette({
-      low: style.getPropertyValue("--orange").trim(),
-      high: style.getPropertyValue("--green").trim(),
-      active: "#ffeaa3",
-      background: style.getPropertyValue("--theme-bg").trim(),
-    });
+    const node = shell.current;
+    const readPalette = () => {
+      const style = getComputedStyle(node);
+      const readColor = (property: string, fallback: string) => {
+        const value = style.getPropertyValue(property).trim();
+        return /^#[0-9a-f]{6}$/i.test(value) ? value : fallback;
+      };
+      setThemePalette({
+        low: readColor("--orange", PALETTES.aurora.low),
+        high: readColor("--green", PALETTES.aurora.high),
+        active: "#ffeaa3",
+        background: readColor("--theme-bg", PALETTES.aurora.background),
+      });
+    };
+    readPalette();
+    window.addEventListener("load", readPalette, { once: true });
+    return () => window.removeEventListener("load", readPalette);
   }, [theme]);
 
   useEffect(() => {
