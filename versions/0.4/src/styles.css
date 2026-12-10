@@ -2883,7 +2883,7 @@ footer > span:last-child {
   background: var(--theme-control);
   border-color: var(--border);
 }
-.app-shell:not([data-theme="classic"]) :is(:where(.transport, .prediction-options, .floating-playback) > button, .icon-button, .secondary-button, .sound-toggle, .sound-test-button) {
+.app-shell:not([data-theme="classic"]) :is(:where(.transport, .prediction-options, .floating-playback) > button:not(:where(.battle-video-button)), .icon-button, .secondary-button, .sound-toggle, .sound-test-button) {
   position: relative;
   background-color: var(--theme-control);
   background-image: var(--button-film, linear-gradient(150deg, #ffffff14, transparent 62%, #0003));
@@ -2891,7 +2891,7 @@ footer > span:last-child {
   border-radius: var(--theme-button-radius);
   box-shadow: inset 0 1px #ffffff20, inset 0 -1px #0004;
 }
-.app-shell:not([data-theme="classic"]) :is(:where(.transport, .prediction-options, .floating-playback) > button, .icon-button, .secondary-button, .sound-toggle, .sound-test-button)::after {
+.app-shell:not([data-theme="classic"]) :is(:where(.transport, .prediction-options, .floating-playback) > button:not(:where(.battle-video-button)), .icon-button, .secondary-button, .sound-toggle, .sound-test-button)::after {
   content: "";
   position: absolute;
   right: 1px;
@@ -2903,7 +2903,7 @@ footer > span:last-child {
   mask: var(--theme-stamp) center / 10px 10px no-repeat;
   opacity: 0.58;
 }
-.app-shell:not([data-theme="classic"]) :is(:where(.transport, .prediction-options, .floating-playback) > button, .icon-button, .secondary-button, .sound-toggle, .sound-test-button):hover:not(:disabled) {
+.app-shell:not([data-theme="classic"]) :is(:where(.transport, .prediction-options, .floating-playback) > button:not(:where(.battle-video-button)), .icon-button, .secondary-button, .sound-toggle, .sound-test-button):hover:not(:disabled) {
   border-color: var(--theme-foil);
   box-shadow: inset 0 1px #ffffff2b, 0 0 10px color-mix(in srgb, var(--theme-foil) 28%, transparent);
 }
@@ -2928,7 +2928,7 @@ footer > span:last-child {
   background-color: var(--theme-control);
   color: var(--green);
 }
-.app-shell[data-theme="halloween"] :is(:where(.transport, .prediction-options, .floating-playback) > button, .icon-button, .secondary-button, .sound-toggle, .sound-test-button) {
+.app-shell[data-theme="halloween"] :is(:where(.transport, .prediction-options, .floating-playback) > button:not(:where(.battle-video-button)), .icon-button, .secondary-button, .sound-toggle, .sound-test-button) {
   background-image: repeating-radial-gradient(ellipse at 46% 125%, #cc693222 0 11px, #220e2226 13px 16px, transparent 18px 25px),
     linear-gradient(145deg, #ff9c4e30, transparent 65%);
   border-color: #a8613e;
@@ -2939,7 +2939,7 @@ footer > span:last-child {
   border-color: #ffbd6e;
   color: #291511;
 }
-.app-shell[data-theme="halloween"] :is(:where(.transport, .prediction-options, .floating-playback) > button, .icon-button, .secondary-button, .sound-toggle, .sound-test-button)::after {
+.app-shell[data-theme="halloween"] :is(:where(.transport, .prediction-options, .floating-playback) > button:not(:where(.battle-video-button)), .icon-button, .secondary-button, .sound-toggle, .sound-test-button)::after {
   opacity: 0.9;
 }
 .app-shell[data-theme="christmas"] :is(.play-button, .apply-button):not(.is-running) {
@@ -3543,10 +3543,10 @@ footer > span:last-child {
   .arena-mode-switch ~ .page-intro {
     padding: 8px 0 6px;
   }
-  .algorithm-controls .panel-topline .battle-video-button {
-    min-height: 33px;
+  .algorithm-controls .transport .battle-video-button {
+    min-height: 36px;
     font-size: 11px;
-    padding: 5px 9px;
+    padding: 5px 8px;
   }
   .matrix-arena {
     padding: 6px;
@@ -3616,6 +3616,32 @@ footer > span:last-child {
   }
 }
 
+@media (max-width: 380px) {
+  .algorithm-controls .transport {
+    gap: 4px;
+  }
+  .algorithm-controls .play-button,
+  .algorithm-controls .battle-video-button {
+    gap: 4px;
+    height: 38px;
+    padding: 4px 6px;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  .algorithm-controls .transport button svg {
+    width: 14px;
+  }
+  .algorithm-controls .transport :is(.step-button, .reset-button) {
+    flex: 0 0 30px;
+    width: 30px;
+    min-width: 30px;
+    height: 38px;
+    padding: 0;
+  }
+  .algorithm-controls .step-button span {
+    display: none;
+  }
+}
 @media (max-width: 680px) and (max-height: 520px) {
   .matrix-card-data[data-columns="2"] canvas {
     height: 19px;

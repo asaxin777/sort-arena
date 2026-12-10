@@ -1049,7 +1049,6 @@ export default function App() {
                   <GitCompareArrows size={16} />
                   選擇比較組合
                 </h2>
-                <BattleVideoButton onClick={() => setVideoOpen(true)} />
               </div>
               <div className="algorithm-pair">
                 {race.lanes.map((lane, laneIndex) => {
@@ -1105,14 +1104,16 @@ export default function App() {
                       : "開始競賽"}
                 <kbd>Space</kbd>
               </button>
+              <BattleVideoButton onClick={() => setVideoOpen(true)} />
               <button
                 className="secondary-button step-button"
+                aria-label="單步"
                 disabled={race.status !== "paused"}
                 onClick={singleStep}
                 title="暫停後使用右方向鍵單步執行"
               >
                 <SkipForward size={16} />
-                單步
+                <span>單步</span>
               </button>
               <button
                 className="icon-button reset-button"

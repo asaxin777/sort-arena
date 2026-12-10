@@ -348,9 +348,14 @@ test('手機首屏可切換主題、選兩種排序並開始 PK', async ({ page 
     const left = page.getByLabel('左側演算法');
     const right = page.getByLabel('右側演算法');
     const start = page.getByRole('button', { name: '開始競賽' });
-    for (const control of [theme, left, right, start]) {
+    const video = page.getByRole('button', { name: '影片生成', exact: true });
+    for (const control of [theme, left, right, start, video]) {
       await expect(control).toBeInViewport({ ratio: 1 });
     }
+    const [startBox, videoBox] = await Promise.all([start.boundingBox(), video.boundingBox()]);
+    expect(Math.abs(startBox!.y + startBox!.height / 2 - videoBox!.y - videoBox!.height / 2)).toBeLessThan(2);
+    expect(videoBox!.x).toBeGreaterThan(startBox!.x + startBox!.width);
+    expect(videoBox!.x + videoBox!.width).toBeLessThanOrEqual(viewport.width);
     await theme.selectOption('new-year');
     await left.selectOption('merge');
     await right.selectOption('heap');
