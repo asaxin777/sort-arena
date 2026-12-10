@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Dices, Grid3X3, Shuffle } from "lucide-react";
-import { useLanguage } from "./language";
+import { translateSortError, useLanguage } from "./language";
 import { ALGORITHMS } from "./engine";
 import { runCustomSort, type CustomProgram } from "./customSort";
 import {
@@ -97,16 +97,16 @@ export function DistributionMatrix({ program, onGoPlayground }: {
     <section className="distribution-overview" aria-label={t("演算法資料分布比較矩陣")}>
       <header className="distribution-overview-heading">
         <div>
-          <span className="section-kicker"><span className="live-dot" /> DISTRIBUTION PERFORMANCE MAP</span>
+          <span className="section-kicker"><span className="live-dot" /> {t("DISTRIBUTION PERFORMANCE MAP")}</span>
           <h1><Grid3X3 size={22} /> {t("演算法 × 資料分布")}</h1>
-          <p>同一份輸入分別交給八種排序法；依每種資料分布比較相對操作量。</p>
+          <p>{t("同一份輸入分別交給八種排序法；依每種資料分布比較相對操作量。")}</p>
         </div>
-        <strong className="matrix-total">{rows.length} × 4 <span>{rows.length * 4} 組比較</span></strong>
+        <strong className="matrix-total">{rows.length} × 4 <span>{rows.length * 4} {t("組比較")}</span></strong>
       </header>
 
       <details className="distribution-options" open={settingsOpen} onToggle={event => setSettingsOpen(event.currentTarget.open)}>
       <summary>{t("矩陣設定")}</summary>
-      <section className="distribution-matrix-controls" aria-label="矩陣設定">
+      <section className="distribution-matrix-controls" aria-label={t("矩陣設定")}>
         <label>{t("熱力圖指標")}
           <select aria-label={t("熱力圖指標")} value={metric} onChange={(event) => setMetric(event.target.value as MatrixMetric)}>
             {METRICS.map((option) => <option key={option.id} value={option.id}>{t(option.label)}</option>)}
@@ -118,7 +118,7 @@ export function DistributionMatrix({ program, onGoPlayground }: {
           </select>
         </label>
         <div className="matrix-seed">
-          <span>資料 Seed</span>
+          <span>{t("資料 Seed")}</span>
           <code>{seed}</code>
         </div>
         <button className="secondary-button" type="button" onClick={reshuffle}>
@@ -126,38 +126,38 @@ export function DistributionMatrix({ program, onGoPlayground }: {
         </button>
       </section>
 
-      <section className="matrix-custom-option" aria-label="自訂排序比較">
+      <section className="matrix-custom-option" aria-label={t("自訂排序比較")}>
         <label>
           <input type="checkbox" checked={includeCustom} disabled={!program || customBusy}
             onChange={(event) => setIncludeCustom(event.target.checked)} />
-          加入自訂排序{program ? `：${program.name}` : ""}
+          {program ? t("加入自訂排序：{name}", { name: program.name }) : t("加入自訂排序")}
         </label>
         {!program ? (
-          <button type="button" className="text-button" onClick={onGoPlayground}>前往 Playground 驗證排序法</button>
+          <button type="button" className="text-button" onClick={onGoPlayground}>{t("前往 Playground 驗證排序法")}</button>
         ) : customBusy ? (
-          <span role="status">正在用四組資料驗證並執行「{program.name}」…</span>
+          <span role="status">{t("正在用四組資料驗證並執行「{name}」…", { name: program.name })}</span>
         ) : customError ? (
-          <span className="matrix-custom-error" role="alert">自訂排序未能通過四組資料：{customError}</span>
+          <span className="matrix-custom-error" role="alert">{t("自訂排序未能通過四組資料：{error}", { error: translateSortError(customError, t) })}</span>
         ) : (
-          <span>{includeCustom ? "已納入 4 組比較" : "此排序已在 Playground 驗證，可選擇加入矩陣"}</span>
+          <span>{t(includeCustom ? "已納入 4 組比較" : "此排序已在 Playground 驗證，可選擇加入矩陣")}</span>
         )}
       </section>
 
       </details>
 
-      <section className="distribution-winners" aria-label="各分布最佳結果">
+      <section className="distribution-winners" aria-label={t("各分布最佳結果")}>
         {columns.map(({ distribution, best, winners }) => (
           <article key={distribution.id}>
             <span>{t(distribution.label)}</span>
             <strong>{winners.map((cell) => cell.algorithmName).join(" / ")}</strong>
-            <small>{format(best)} {metric === "comparisons" ? "次比較" : "步"}</small>
+            <small>{format(best)} {t(metric === "comparisons" ? "次比較" : "步")}</small>
           </article>
         ))}
       </section>
 
-      <div className="distribution-heatmap-scroll" role="region" aria-label="排序演算法熱力圖，可水平捲動">
+      <div className="distribution-heatmap-scroll" role="region" aria-label={t("排序演算法熱力圖，可水平捲動")}>
         <table className="distribution-heatmap">
-          <caption>{size} {t("元素數量")} · Seed {seed}</caption>
+          <caption>{t("{count} 個元素", { count: size })} · {t("資料 Seed")} {seed}</caption>
           <thead>
             <tr>
               <th scope="col">{t("排序演算法")}</th>
@@ -171,7 +171,7 @@ export function DistributionMatrix({ program, onGoPlayground }: {
               <tr key={algorithm.id}>
                 <th scope="row">
                   <span>{algorithm.name}</span>
-                  <small>{algorithm.chinese}</small>
+                  {(language !== "en" || algorithm.id === "custom") && <small>{t(algorithm.chinese)}</small>}
                 </th>
                 {columns.map(({ distribution, best, worst, winners }) => {
                   const cell = byCell.get(`${algorithm.id}:${distribution.id}`)!;
@@ -189,7 +189,7 @@ export function DistributionMatrix({ program, onGoPlayground }: {
                         data-best={isBest}
                         data-score={score}
                         data-grade={gradeIndex}
-                        aria-label={`${algorithm.name}，${t(distribution.label)}，${format(score)} ${metric === "comparisons" ? "次比較" : "步"}`}
+                        aria-label={`${algorithm.name}，${t(distribution.label)}，${format(score)} ${t(metric === "comparisons" ? "次比較" : "步")}`}
                         title={`${format(score)} · ${gradeText(grade)}${isBest ? " · " + t(winners.length === 1 ? "最佳" : "並列最佳") : ""}`}
                       >
                         <div className="heat-score">
@@ -197,8 +197,8 @@ export function DistributionMatrix({ program, onGoPlayground }: {
                           <small className={isBest ? "heat-grade heat-best-label" : "heat-grade"}>{gradeText(grade)}</small>
                         </div>
                         <span>{t("比較")} {format(cell.comparisons)}</span>
-                        <span>移動 {format(cell.moves)}</span>
-                        {cell.writes > 0 && <span>寫入 {format(cell.writes)}</span>}
+                        <span>{t("移動")} {format(cell.moves)}</span>
+                        {cell.writes > 0 && <span>{t("寫入")} {format(cell.writes)}</span>}
                         {isBest && <span className="heat-winner-text">{t(winners.length === 1 ? "最佳" : "並列最佳")}</span>}
                       </div>
                     </td>
@@ -217,8 +217,7 @@ export function DistributionMatrix({ program, onGoPlayground }: {
       <footer className="distribution-matrix-note">
         <Dices size={16} />
         <p>
-          四種分布各自共享相同輸入，使用固定 Seed 可重現。熱度只在同一欄比較；「比較次數」不計資料移動，「總操作步數」＝比較＋交換＋寫入。
-          這些數字描述視覺化操作量，不是實際執行時間；Quick Sort 使用末端 pivot，單次 Seed 也不代表普遍表現。
+          {t("四種分布各自共享相同輸入，使用固定 Seed 可重現。熱度只在同一欄比較；「比較次數」不計資料移動，「總操作步數」＝比較＋交換＋寫入。 這些數字描述視覺化操作量，不是實際執行時間；Quick Sort 使用末端 pivot，單次 Seed 也不代表普遍表現。")}
         </p>
       </footer>
     </section>

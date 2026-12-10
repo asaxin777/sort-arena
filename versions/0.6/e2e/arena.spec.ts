@@ -754,17 +754,17 @@ test('自訂演算法可加入 1 對 1、回放、重跑和多人比較', async 
   await expect(page.getByLabel('演算法名稱')).toHaveValue('My Gnome');
 });
 
-test('首屏有版本更新，每個版本都有摘要並可關閉', async ({ page }) => {
+test('首屏有版本更新，各版本逐條顯示功能並可關閉', async ({ page }) => {
   const button = page.getByRole('button', { name: '版本更新', exact: true });
   await expect(button).toBeInViewport({ ratio: 1 });
   await button.click();
   const dialog = page.getByRole('dialog', { name: '版本更新' });
   await expect(dialog).toBeVisible();
-  const rows = dialog.getByRole('listitem');
+  const rows = dialog.locator('.version-entry');
   await expect(rows).toHaveCount(6);
   for (const [index, row] of (await rows.all()).entries()) {
     await expect(row.locator('.version-label')).toHaveText('0.' + (6 - index));
-    await expect(row.locator('p')).not.toBeEmpty();
+    await expect(row.locator('.version-changes > li')).toHaveCount([13, 6, 9, 6, 6, 6][index]);
   }
   await expect(dialog.getByRole('link', { name: '開啟版本 0.5' })).toHaveAttribute('href', /\/0\.5\/$/);
   await expect(dialog.getByRole('link', { name: '開啟版本 0.4' })).toHaveAttribute('href', /\/0\.4\/$/);
@@ -851,4 +851,70 @@ test('影片可指定音色、格式及畫素，自訂秒數限 1 至 30', async
     const video = element as HTMLVideoElement;
     return [video.videoWidth, video.videoHeight];
   })).toEqual([360, 640]);
+});
+
+test('桌面字級會放大按鈕與欄位，四種語言的競技場控制保持同一列', async ({ page }) => {
+  const sizes = page.locator('.font-control select');
+  const language = page.locator('.language-control select');
+  const controls = page.locator('.algorithm-controls');
+  const fontTargets = [controls.locator('.play-button'), controls.locator('select').first(),
+    page.locator('.versions-trigger'), page.locator('.reason-input')];
+  const fontSizes = () => Promise.all(fontTargets.map(target => target.evaluate(
+    element => parseFloat(getComputedStyle(element).fontSize),
+  )));
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const small = await fontSizes();
+  await sizes.selectOption('medium');
+  const medium = await fontSizes();
+  await sizes.selectOption('large');
+  const large = await fontSizes();
+  for (const [index, size] of small.entries()) {
+    expect(medium[index]).toBeGreaterThan(size * 1.2);
+    expect(large[index]).toBeGreaterThan(size * 1.4);
+  }
+
+  for (const width of [901, 1024, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const locale of ['zh-TW', 'en', 'ja', 'hi']) {
+      await language.selectOption(locale);
+      const positions = await controls.locator('h2, select, .transport button').evaluateAll(elements =>
+        elements.map(element => {
+          const { top, height } = element.getBoundingClientRect();
+          return top + height / 2;
+        }),
+      );
+      expect(positions).toHaveLength(7);
+      expect(Math.max(...positions) - Math.min(...positions)).toBeLessThan(2);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    }
+  }
+});
+
+test('切換語言會翻譯版本列表、設定、圖表提示和影片選項', async ({ page }) => {
+  const language = page.locator('.language-control select');
+  const cases = [
+    ['en', 'Load array', 'Wheel', 'Index advances clockwise. Radius represents value.',
+      'Crystal bell', 'Close video studio', 'Added the distribution matrix for eight algorithms across four datasets.'],
+    ['ja', '配列を読み込む', '円形', '時計回りがインデックス、半径が値を示します。',
+      'クリスタルベル', '動画スタジオを閉じる', '8種類のソートと4種類のデータ分布を一括比較する分布マトリクスを追加。'],
+    ['hi', 'ऐरे लोड करें', 'वृत्त', 'इंडेक्स घड़ी की दिशा में बढ़ता है। त्रिज्या मान दिखाती है।',
+      'क्रिस्टल घंटी', 'वीडियो स्टूडियो बंद करें', 'आठ विधियों और चार डेटा वितरणों की तुलना के लिए मैट्रिक्स जोड़ा।'],
+  ];
+  await page.locator('.data-panel .text-button').click();
+  for (const [locale, loadArray, mode, caption, preset, closeVideo, releaseItem] of cases) {
+    await language.selectOption(locale);
+    await expect(page.getByRole('button', { name: loadArray })).toBeVisible();
+    await page.getByRole('button', { name: mode, exact: true }).click();
+    await expect(page.locator('.visual-chart-key').first()).toHaveText(caption);
+
+    await page.locator('.algorithm-controls .battle-video-button').click();
+    const studio = page.locator('.video-studio');
+    await studio.getByRole('checkbox').check();
+    await expect(studio.locator('option[value="bell"]')).toHaveText(preset);
+    await studio.getByRole('button', { name: closeVideo, exact: true }).click();
+
+    await page.locator('.versions-trigger').click();
+    await expect(page.locator('.version-changes > li').first()).toHaveText(releaseItem);
+    await page.keyboard.press('Escape');
+  }
 });

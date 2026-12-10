@@ -1,3 +1,5 @@
+import type { Lane } from "./player";
+import { additionalTranslations } from "./languageStrings";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
 export const LANGUAGES = [
@@ -87,7 +89,7 @@ const translations: Record<string, readonly [string, string, string]> = {
   ],
   "選擇比較組合": [
     "Choose two sorts",
-    "比較するソートを選択",
+    "対戦の組合せ",
     "दो सॉर्ट चुनें"
   ],
   "左側演算法": [
@@ -651,8 +653,9 @@ const translations: Record<string, readonly [string, string, string]> = {
     "लेखन"
   ]
 };
+type Translate = (source: string, values?: Readonly<Record<string, string | number>>) => string;
 const columns = { en: 0, ja: 1, hi: 2 } as const;
-const LanguageContext = createContext<{language: Language; setLanguage: (language: Language) => void; t: (source: string) => string}>({
+const LanguageContext = createContext<{language: Language; setLanguage: (language: Language) => void; t: Translate}>({
   language: "zh-TW", setLanguage: () => {}, t: source => source,
 });
 
@@ -666,11 +669,41 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     document.documentElement.lang = language;
+    const title = "排序演算法實驗場";
+    document.title = `Sort Arena — ${language === "zh-TW" ? title : additionalTranslations[title][columns[language]]}`;
     try { localStorage.setItem("sort-arena-language", language); } catch { /* Storage is optional. */ }
   }, [language]);
 
-  const t = (source: string): string => language === "zh-TW" ? source : translations[source]?.[columns[language]] ?? source;
+  const t: Translate = (source, values) => {
+    const copy = language === "zh-TW" ? source :
+      (translations[source] ?? additionalTranslations[source])?.[columns[language]] ?? source;
+    return values ? copy.replace(/\{(\w+)\}/g, (token, key) => String(values[key] ?? token)) : copy;
+  };
   return <LanguageContext.Provider value={{ language, setLanguage, t }}>{children}</LanguageContext.Provider>;
 }
 
 export const useLanguage = () => useContext(LanguageContext);
+
+export function translateSortError(message: string, t: Translate) {
+  const indexError = /^索引 (.+) 超出 0～(\d+)。$/.exec(message);
+  return indexError
+    ? t("索引 {index} 超出 0～{max}。", { index: indexError[1], max: indexError[2] })
+    : t(message);
+}
+
+export function describeLaneOperation(lane: Lane, t: Translate) {
+  if (lane.done) return t("所有元素已就位");
+  const [first, second] = lane.active;
+  switch (lane.lastOperation) {
+    case "compare":
+      return first === second || second === undefined
+        ? t("比較索引 {index} 的數值。", { index: first })
+        : t("比較索引 {first} 與 {second}。", { first, second });
+    case "swap":
+      return t("交換索引 {first} 與 {second}。", { first, second });
+    case "write":
+      return t("將 {value} 寫入索引 {index}。", { value: lane.values[first], index: first });
+    default:
+      return t("準備就緒");
+  }
+}

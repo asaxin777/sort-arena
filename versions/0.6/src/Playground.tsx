@@ -1,4 +1,4 @@
-import { useLanguage } from "./language";
+import { translateSortError, useLanguage } from "./language";
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, BookOpen, Code2, FlaskConical, Play } from "lucide-react";
 import guide from "../Playground 演算法範例.md?raw";
@@ -18,13 +18,13 @@ export function Playground({ saved, onSave, onArena }: {
   onSave: (program: CustomProgram) => void;
   onArena: () => void;
 }) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [name, setName] = useState(saved?.name ?? EXAMPLES[0].name);
   const [code, setCode] = useState(saved?.code ?? EXAMPLES[0].code);
   const [input, setInput] = useState("16, 7, 28, 7, 4, 20, 12");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
+  const [registeredName, setRegisteredName] = useState("");
   const [preview, setPreview] = useState<{ initial: number[]; sorted: number[]; lane: Lane; total: number } | null>(null);
   const [playing, setPlaying] = useState(false);
   const request = useRef<AbortController | null>(null);
@@ -49,7 +49,7 @@ export function Playground({ saved, onSave, onArena }: {
     setPreview(null);
     setPlaying(false);
     setError("");
-    setMessage("");
+    setRegisteredName("");
   }
 
   async function run(register: boolean) {
@@ -69,9 +69,7 @@ export function Playground({ saved, onSave, onArena }: {
         }
         if (job.signal.aborted) return;
         onSave(current);
-        setMessage(`「${current.name}」已加入競賽。`);
-      } else {
-        setMessage(`驗證通過。排序結果為 ${values.join(", ")}。`);
+        setRegisteredName(current.name);
       }
       if (job.signal.aborted) return;
       const lane = createLane("custom", initial, tape, current);
@@ -107,15 +105,15 @@ export function Playground({ saved, onSave, onArena }: {
       <header className="playground-header">
         <div>
           <h1><Code2 size={26} /> {t("排序 Playground")}</h1>
-          <p>用 JavaScript（ES5）寫出 <code>function sort()</code>，試跑後加入競賽。</p>
+          <p>{t("用 JavaScript（ES5）寫出 {code}，試跑後加入競賽。", { code: "function sort()" })}</p>
         </div>
         <a className="playground-guide-link" href={guideUrl} download="Playground 演算法範例.md">
-          <BookOpen size={16} /> 下載 Markdown 範例
+          <BookOpen size={16} /> {t("下載 Markdown 範例")}
         </a>
       </header>
 
       <div className="playground-grid">
-        <section className="playground-panel" aria-label="程式編輯器">
+        <section className="playground-panel" aria-label={t("程式編輯器")}>
           <div className="playground-fields">
             <label>{t("演算法名稱")}
               <input value={name} maxLength={32} disabled={busy} onChange={event => { setName(event.target.value); clearPreview(); }} />
@@ -128,8 +126,11 @@ export function Playground({ saved, onSave, onArena }: {
                 setCode(example.code);
                 clearPreview();
               }}>
-                <option value="" disabled>選一個演算法</option>
-                {EXAMPLES.map((example, index) => <option key={example.name} value={index}>{example.label}</option>)}
+                <option value="" disabled>{t("選一個演算法")}</option>
+                {EXAMPLES.map((example, index) => (
+                  <option key={example.name} value={index}>{language === "en" ? example.name :
+                    `${example.name}｜${t(example.label.split("｜")[1])}`}</option>
+                ))}
               </select>
             </label>
           </div>
@@ -147,10 +148,12 @@ export function Playground({ saved, onSave, onArena }: {
             </button>
             {saved && <button className="text-button" onClick={onArena}>{t("前往競賽")} <ArrowRight size={15} /></button>}
           </div>
-          {busy && <p role="status">正在驗證程式…</p>}
-          {error && <p className="custom-race-error" role="alert">{error}</p>}
-          {message && <p className="custom-race-status" role="status">{message}</p>}
-          {saved && <p className="playground-saved">目前自訂席位：{saved.name}</p>}
+          {busy && <p role="status">{t("正在驗證程式…")}</p>}
+          {error && <p className="custom-race-error" role="alert">{translateSortError(error, t)}</p>}
+          {preview && <p className="custom-race-status" role="status">{registeredName
+            ? t("「{name}」已加入競賽。", { name: registeredName })
+            : t("驗證通過。排序結果為 {values}。", { values: preview.sorted.join(", ") })}</p>}
+          {saved && <p className="playground-saved">{t("目前自訂席位：{name}", { name: saved.name })}</p>}
         </section>
 
         <aside className="playground-aside">
@@ -160,28 +163,28 @@ export function Playground({ saved, onSave, onArena }: {
               <>
                 <VisualChart lane={preview.lane} title={preview.lane.program?.name ?? name} options={previewChart} />
                 <div className="playground-preview-controls">
-                  <label>步數 {preview.lane.steps} / {preview.total}
-                    <input type="range" aria-label="試跑步數" min={0} max={preview.total} value={preview.lane.steps}
+                  <label>{t("步數")} {preview.lane.steps} / {preview.total}
+                    <input type="range" aria-label={t("試跑步數")} min={0} max={preview.total} value={preview.lane.steps}
                       onChange={event => seek(+event.target.value)} />
                   </label>
-                  <ul aria-label="操作統計">
+                  <ul aria-label={t("操作統計")}>
                     <li>{t("比較")} <b>{preview.lane.comparisons}</b></li>
-                    <li>交換 <b>{preview.lane.swaps}</b></li>
-                    <li>寫入 <b>{preview.lane.writes}</b></li>
+                    <li>{t("交換")} <b>{preview.lane.swaps}</b></li>
+                    <li>{t("寫入")} <b>{preview.lane.writes}</b></li>
                   </ul>
-                  <p>結果 <output>{preview.sorted.join(", ")}</output></p>
+                  <p>{t("結果")} <output>{preview.sorted.join(", ")}</output></p>
                 </div>
               </>
-            ) : <p>執行程式後，可在這裡看排序步驟和結果。</p>}
+            ) : <p>{t("執行程式後，可在這裡看排序步驟和結果。")}</p>}
           </section>
-          <section className="playground-panel playground-api" aria-label="排序程式介面">
-            <h2>排序程式介面</h2>
+          <section className="playground-panel playground-api" aria-label={t("排序程式介面")}>
+            <h2>{t("排序程式介面")}</h2>
             <dl>
-              <dt><code>size()</code> / <code>read(i)</code></dt><dd>取得元素數量或指定索引的值。</dd>
-              <dt><code>compare(i, j)</code> / <code>compareValue(i, value)</code></dt><dd>回傳負數、零或正數，並記錄一次比較。</dd>
-              <dt><code>swap(i, j)</code> / <code>write(i, value)</code></dt><dd>修改資料並記錄交換或寫入。</dd>
+              <dt><code>size()</code> / <code>read(i)</code></dt><dd>{t("取得元素數量或指定索引的值。")}</dd>
+              <dt><code>compare(i, j)</code> / <code>compareValue(i, value)</code></dt><dd>{t("回傳負數、零或正數，並記錄一次比較。")}</dd>
+              <dt><code>swap(i, j)</code> / <code>write(i, value)</code></dt><dd>{t("修改資料並記錄交換或寫入。")}</dd>
             </dl>
-            <p>索引從 0 開始。只有比較、交換和寫入 API 會計入操作步數。自訂席位一次保留一個程式，重新加入即可更新。</p>
+            <p>{t("索引從 0 開始。只有比較、交換和寫入 API 會計入操作步數。自訂席位一次保留一個程式，重新加入即可更新。")}</p>
           </section>
         </aside>
       </div>

@@ -40,7 +40,7 @@ import { DistributionMatrix } from "./DistributionMatrixPage";
 import { BattleVideoButton } from "./BattleVideoButton";
 import { Playground } from "./Playground";
 import { VersionUpdates } from "./VersionUpdates";
-import { LANGUAGES, useLanguage, type Language } from "./language";
+import { LANGUAGES, describeLaneOperation, translateSortError, useLanguage, type Language } from "./language";
 import { readCustomProgram, runCustomSort, type CustomProgram } from "./customSort";
 import { VideoStudio } from "./VideoStudio";
 import { decodePhoto, PALETTES, parsePalette, type ChartOptions, type Palette as ChartPalette, type PaletteMode, type ViewMode } from "./visuals";
@@ -186,13 +186,13 @@ function LanePanel({
   const [hover, setHover] = useState<number | null>(null);
   const n = lane.values.length;
   const max = Math.max(...lane.values, 1);
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const title = laneTitle(lane);
   const stateText = t(lane.done ? "已完成" : replay ? "回放中" : STATUS[status]);
   return (
     <section
       className={`lane ${lane.algorithm}`}
-      aria-label={`${title} 競賽面板`}
+      aria-label={t("{title} 競賽面板", { title })}
     >
       <div className="lane-heading">
         <div className="lane-title">
@@ -200,10 +200,10 @@ function LanePanel({
             {quick ? <Shuffle size={19} /> : <ArrowDownUp size={19} />}
           </span>
           <div>
-            <div className="lane-eyebrow">ALGORITHM 0{index + 1}</div>
+            <div className="lane-eyebrow">{t("演算法 {number}", { number: `0${index + 1}` })}</div>
             <h2>
               {title}
-              <span>{info.chinese}</span>
+              {language !== "en" && <span>{t(info.chinese)}</span>}
             </h2>
           </div>
         </div>
@@ -214,9 +214,9 @@ function LanePanel({
       </div>
       <div className="lane-subtitle">
         <span>
-          {info.summary}
+          {t(info.summary)}
         </span>
-        <span className="complexity">{info.complexity}</span>
+        <span className="complexity">{t(info.complexity)}</span>
       </div>
       {chart.view !== "bars" || !chart.festival ? <VisualChart lane={lane} title={title} options={chart} /> : (
       <div className="chart-wrap">
@@ -231,7 +231,7 @@ function LanePanel({
           viewBox="0 0 600 250"
           preserveAspectRatio="none"
           role="img"
-          aria-label={`${title} 長條圖，${n} 個元素${lane.done ? "，已完成排序" : ""}`}
+          aria-label={t("{title} 長條圖，{count} 個元素{status}", { title, count: n, status: lane.done ? t("，已完成排序") : "" })}
           onMouseLeave={() => setHover(null)}
         >
           <title>{`${title}：${lane.values.join(", ")}`}</title>
@@ -284,7 +284,7 @@ function LanePanel({
                 data-powder={theme === "holi" ? i % 3 : undefined}
                 onMouseEnter={() => setHover(i)}
               >
-                <title>{`索引 ${i}：${value}${pivot ? " (pivot)" : ""}${sorted ? " (已就位)" : ""}${active ? " (操作中)" : ""}`}</title>
+                <title>{`${t("索引 {index}：{value}", { index: i, value })}${pivot ? " (pivot)" : ""}${sorted ? ` (${t("已就位")})` : ""}${active ? ` (${t("操作中")})` : ""}`}</title>
                 {cane ? (
                   <path className="bar-fill" d={cane} />
                 ) : shape ? (
@@ -336,8 +336,8 @@ function LanePanel({
         </svg>
         <div className="chart-hover">
           {hover !== null
-            ? `索引 ${hover} → 數值 ${lane.values[hover]}`
-            : `${n} 個元素 · ${lane.done ? "所有元素已就位" : "將游標移至長條查看數值"}`}
+            ? t("索引 {index} → 數值 {value}", { index: hover, value: lane.values[hover] })
+            : `${t("{count} 個元素", { count: n })} · ${t(lane.done ? "所有元素已就位" : "將游標移至長條查看數值")}`}
         </div>
       </div>
       )}
@@ -396,8 +396,8 @@ function LanePanel({
         </span>
         <p>
           {status === "idle"
-            ? "舞台已準備好。按下「開始競賽」，觀察每一步。"
-            : lane.message}
+            ? t("舞台已準備好。按下「開始競賽」，觀察每一步。")
+            : language === "zh-TW" ? lane.message : describeLaneOperation(lane, t)}
         </p>
       </div>
       <button
@@ -406,7 +406,9 @@ function LanePanel({
         aria-expanded={showCode}
       >
         <Code2 size={14} />
-        {t(showCode ? "收起" : "展開")}{t(lane.program ? "程式碼" : "虛擬碼")}
+        {t(lane.program
+          ? showCode ? "收起程式碼" : "展開程式碼"
+          : showCode ? "收起虛擬碼" : "展開虛擬碼")}
         <ChevronDown size={14} className={showCode ? "rotated" : ""} />
       </button>
       {showCode && (
@@ -427,17 +429,17 @@ function LanePanel({
 }
 
 function LearningNotes() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [expanded, setExpanded] = useState<Partial<Record<(typeof ALGORITHM_IDS)[number], boolean>>>({});
 
   return (
     <div className="learning-page">
       <div className="section-kicker">
-        <BookOpen size={15} /> THE FIELD GUIDE
+        <BookOpen size={15} /> {t("THE FIELD GUIDE")}
       </div>
-      <h1>從一步操作，理解排序策略。</h1>
+      <h1>{t("從一步操作，理解排序策略。")}</h1>
       <p className="learning-intro">
-        勝負只是起點。試著改變資料分布，觀察不同策略如何安排元素。
+        {t("勝負只是起點。試著改變資料分布，觀察不同策略如何安排元素。")}
       </p>
       <div className="learning-grid">
         {ALGORITHM_IDS.map((id, index) => {
@@ -445,18 +447,18 @@ function LearningNotes() {
           return (
             <article className="learning-card" key={id}>
               <span className={`learn-number ${index % 2 ? "coral" : ""}`}>
-                {String(index + 1).padStart(2, "0")} / SORTING STRATEGY
+                {String(index + 1).padStart(2, "0")} / {t("SORTING STRATEGY")}
               </span>
-              <h2>{algorithm.name} {algorithm.chinese}</h2>
-              <p>{algorithm.summary}</p>
+              <h2>{algorithm.name}{language !== "en" && ` ${t(algorithm.chinese)}`}</h2>
+              <p>{t(algorithm.summary)}</p>
               <dl>
                 <div>
-                  <dt>時間複雜度</dt>
-                  <dd>{algorithm.complexity}</dd>
+                  <dt>{t("時間複雜度")}</dt>
+                  <dd>{t(algorithm.complexity)}</dd>
                 </div>
                 <div>
                   <dt>{t("虛擬碼")}</dt>
-                  <dd>{PSEUDOCODE[id].length} 個步驟</dd>
+                  <dd>{PSEUDOCODE[id].length} {t("個步驟")}</dd>
                 </div>
               </dl>
               <button
@@ -466,7 +468,7 @@ function LearningNotes() {
                 onClick={() => setExpanded((current) => ({ ...current, [id]: !current[id] }))}
               >
                 <Code2 size={14} />
-                {expanded[id] ? "收起虛擬碼" : "展開虛擬碼"}
+                {t(expanded[id] ? "收起虛擬碼" : "展開虛擬碼")}
                 <ChevronDown size={14} className={expanded[id] ? "rotated" : ""} />
               </button>
               {expanded[id] && (
@@ -486,30 +488,28 @@ function LearningNotes() {
       <article className="rules-card">
         <Info size={21} />
         <div>
-          <h3>這場比賽，究竟在比什麼？</h3>
+          <h3>{t("這場比賽，究竟在比什麼？")}</h3>
           <p>
-            兩側使用相同初始資料，每個節拍各播放一次比較、交換或寫入。比較計算元素大小比較，交換只計算不同索引，寫入計算覆寫陣列。操作步數＝比較＋交換＋寫入，標記 pivot 和已就位區域不額外計步。
+            {t("兩側使用相同初始資料，每個節拍各播放一次比較、交換或寫入。比較計算元素大小比較，交換只計算不同索引，寫入計算覆寫陣列。操作步數＝比較＋交換＋寫入，標記 pivot 和已就位區域不額外計步。")}
           </p>
           <p>
-            播放時間包含動畫延遲並排除暫停時間。它用來觀察播放進度，不能作為程式實際執行效能的測量。
+            {t("播放時間包含動畫延遲並排除暫停時間。它用來觀察播放進度，不能作為程式實際執行效能的測量。")}
           </p>
         </div>
       </article>
       <div className="experiment-ideas">
         <h3>
           <FlaskConical size={18} />
-          三個小實驗
+          {t("三個小實驗")}
         </h3>
         <p>
-          <b>01</b> 用相同 seed 重跑，改變速度，確認比較、交換與寫入次數不變。
+          <b>01</b> {t("用相同 seed 重跑，改變速度，確認比較、交換與寫入次數不變。")}
         </p>
         <p>
-          <b>02</b> 輸入 <code>3, 2, 1</code>，單步觀察 Bubble Sort 的 3
-          次比較與 3 次交換。
+          <b>02</b> {t("輸入 {array}，單步觀察 Bubble Sort 的 3 次比較與 3 次交換。", { array: "3, 2, 1" })}
         </p>
         <p>
-          <b>03</b> 比較「隨機」「完全反向」「大量重複值」，思考 pivot
-          的選擇造成什麼影響。
+          <b>03</b> {t("比較「隨機」「完全反向」「大量重複值」，思考 pivot 的選擇造成什麼影響。")}
         </p>
       </div>
     </div>
@@ -525,7 +525,7 @@ export default function App() {
   const [tab, setTab] = useState<"arena" | "learn" | "playground">("arena");
   const [customProgram, setCustomProgram] = useState(() => readCustomProgram(readPreference("sort-arena-custom-sort")));
   const [preparingRace, setPreparingRace] = useState(false);
-  const [customRaceError, setCustomRaceError] = useState("");
+  const [customRaceError, setCustomRaceError] = useState<{ fallback: string; message: string } | null>(null);
   const prepareRequest = useRef<AbortController | null>(null);
   const [battleMode, setBattleMode] = useState<"duel" | "multi" | "matrix">("duel");
   const [race, setRace] = useState<Race>(() =>
@@ -647,7 +647,7 @@ export default function App() {
     prepareRequest.current?.abort();
     prepareRequest.current = null;
     setPreparingRace(false);
-    setCustomRaceError("");
+    setCustomRaceError(null);
     audio.current?.stop();
     const current = raceRef.current;
     const values = input ?? current.input;
@@ -675,7 +675,7 @@ export default function App() {
           pair = pair[0] === "custom" ? [fallback, pair[1]] : [pair[0], fallback];
           setSource(previous => previous === "custom" ? "both" : previous);
           const message = cause instanceof Error ? cause.message : String(cause);
-          setCustomRaceError(`自訂演算法無法處理這組資料，已換成 ${ALGORITHMS[fallback].name}。 ${message}`);
+          setCustomRaceError({ fallback: ALGORITHMS[fallback].name, message });
         } finally {
           if (prepareRequest.current === request) {
             prepareRequest.current = null;
@@ -1009,9 +1009,9 @@ export default function App() {
     : null;
   const winnerName =
     winner === "tie"
-      ? "雙方平手"
+      ? t("雙方平手")
       : winner
-        ? `${laneTitle(result!.lanes.find(lane => lane.algorithm === winner)!)} 勝出`
+        ? t("{title} 勝出", { title: laneTitle(result!.lanes.find(lane => lane.algorithm === winner)!) })
         : "";
   const maxSteps = result ? Math.max(...result.lanes.map((l) => l.steps)) : 0;
 
@@ -1026,7 +1026,7 @@ export default function App() {
             e.preventDefault();
             setTab("arena");
           }}
-          aria-label="Sort Arena 首頁"
+          aria-label={t("Sort Arena 首頁")}
         >
           {theme === "classic" ? (
             <span className="brand-mark" aria-hidden="true">
@@ -1045,7 +1045,7 @@ export default function App() {
             <span className="brand-period">.</span>
           </span>
         </a>
-        <nav aria-label="主要導覽">
+        <nav aria-label={t("主要導覽")}>
           <button
             className={tab === "arena" ? "selected" : ""}
             onClick={() => setTab("arena")}
@@ -1070,7 +1070,7 @@ export default function App() {
         <VersionUpdates />
         <button
           className="icon-button keyboard-button"
-          aria-label="鍵盤快捷鍵說明"
+          aria-label={t("鍵盤快捷鍵說明")}
           onClick={() => setHelpOpen(!helpOpen)}
         >
           <Keyboard size={19} />
@@ -1170,12 +1170,12 @@ export default function App() {
               <div>
                 <span className={`status-dot ${running ? "pulsing" : ""}`} />
                 <h2>{t("雙演算法競技場")}</h2>
-                <span className="race-mode">SPLIT-SCREEN RACE</span>
+                <span className="race-mode">{t("雙側對照")}</span>
               </div>
               <span className="current-data">
                 {t(race.distribution)}
                 <span>·</span>
-                {race.input.length} 個元素<span>·</span>
+                {t("{count} 個元素", { count: race.input.length })}<span>·</span>
                 <code>{race.seed}</code>
               </span>
               <a className="duel-settings-link" href="#arena-settings">{t("設定")}</a>
@@ -1215,10 +1215,12 @@ export default function App() {
                       >
                         {ALGORITHM_IDS.map((id) => (
                           <option key={id} value={id} disabled={id === other}>
-                            {ALGORITHMS[id].name} · {ALGORITHMS[id].chinese}
+                            {language === "en" ? ALGORITHMS[id].name : language === "zh-TW"
+                              ? `${ALGORITHMS[id].name} · ${t(ALGORITHMS[id].chinese)}`
+                              : `${t(ALGORITHMS[id].chinese)} · ${ALGORITHMS[id].name}`}
                           </option>
                         ))}
-                        {customProgram && <option value="custom" disabled={other === "custom"}>{customProgram.name} · 自訂</option>}
+                        {customProgram && <option value="custom" disabled={other === "custom"}>{customProgram.name} · {t("自訂")}</option>}
                       </select>
                     </label>
                   );
@@ -1244,7 +1246,7 @@ export default function App() {
                 aria-label={t("單步")}
                 disabled={race.status !== "paused"}
                 onClick={singleStep}
-                title="暫停後使用右方向鍵單步執行"
+                title={t("暫停後使用右方向鍵單步執行")}
               >
                 <SkipForward size={16} />
                 <span>{t("單步")}</span>
@@ -1252,17 +1254,17 @@ export default function App() {
               <button
                 className="icon-button reset-button"
                 onClick={() => reset()}
-                title="重跑同一份資料"
-                aria-label="重設同一份資料"
+                title={t("重跑同一份資料")}
+                aria-label={t("重設同一份資料")}
               >
                 <RotateCcw size={17} />
               </button>
             </div>
-            {preparingRace && <p className="custom-race-status" role="status">正在執行自訂演算法…</p>}
-            {customRaceError && <p className="custom-race-error" role="alert">{customRaceError}</p>}
+            {preparingRace && <p className="custom-race-status" role="status">{t("正在執行自訂演算法…")}</p>}
+            {customRaceError && <p className="custom-race-error" role="alert">{t("自訂演算法無法處理這組資料，已換成 {name}。", { name: customRaceError.fallback })} {translateSortError(customRaceError.message, t)}</p>}
             </section>
 
-            <div className="race-grid duel-race-grid" aria-label="雙側比賽畫面">
+            <div className="race-grid duel-race-grid" aria-label={t("雙側比賽畫面")}>
               {race.lanes.map((lane, index) => (
                 <LanePanel
                   theme={theme}
@@ -1282,24 +1284,24 @@ export default function App() {
               <div>
                 <span>
                   <i className="legend-normal" />
-                  待排序
+                  {t("待排序")}
                 </span>
                 <span>
                   <i className="legend-active" />
-                  正在比較／交換
+                  {t("正在比較／交換")}
                 </span>
                 <span>
                   <i className="legend-pivot" />
-                  Pivot ▾
+                  {t("樞紐值")} ▾
                 </span>
                 <span>
                   <i className="legend-sorted" />
-                  已就位 ━
+                  {t("已就位 ━")}
                 </span>
               </div>
               <p>
                 <GitCompareArrows size={13} />
-                相同資料・相同節拍・每次操作算一步
+                {t("相同資料・相同節拍・每次操作算一步")}
               </p>
             </div>
 
@@ -1329,7 +1331,7 @@ export default function App() {
               <div className="panel-topline">
                 <h2>
                   <Dices size={16} />
-                  設定你的實驗
+                  {t("設定你的實驗")}
                 </h2>
                 <button
                   className="text-button"
@@ -1355,7 +1357,7 @@ export default function App() {
                     >
                       {Object.entries(MODES).map(([key, label]) => (
                         <option key={key} value={key}>
-                          {label}
+                          {t(label)}
                         </option>
                       ))}
                     </select>
@@ -1381,13 +1383,13 @@ export default function App() {
                   </div>
                 </label>
                 <label className="seed-field">
-                  隨機種子 Seed
+                  {t("隨機種子 Seed")}
                   <input
                     value={seed}
                     maxLength={40}
                     disabled={running}
                     onChange={(e) => setSeed(e.target.value)}
-                    aria-label="隨機種子 Seed"
+                    aria-label={t("隨機種子 Seed")}
                   />
                 </label>
                 <div className="generate-actions">
@@ -1403,8 +1405,8 @@ export default function App() {
                     className="icon-button shuffle-button"
                     disabled={running}
                     onClick={() => applyData(true)}
-                    aria-label="隨機換一組資料"
-                    title="使用新 seed 隨機換一組"
+                    aria-label={t("隨機換一組資料")}
+                    title={t("使用新 seed 隨機換一組")}
                   >
                     <Shuffle size={17} />
                   </button>
@@ -1413,12 +1415,12 @@ export default function App() {
               {customOpen && (
                 <div className="custom-editor">
                   <label htmlFor="custom-array">
-                    輸入 2～100 個整數（1～100），以逗號分隔
+                    {t("輸入 2～100 個整數（1～100），以逗號分隔")}
                   </label>
                   <div>
                     <input
                       id="custom-array"
-                      placeholder="例如：42, 8, 65, 23, 91, 16"
+                      placeholder={t("例如：42, 8, 65, 23, 91, 16")}
                       value={custom}
                       onChange={(e) => setCustom(e.target.value)}
                       disabled={running}
@@ -1433,12 +1435,12 @@ export default function App() {
                       disabled={running}
                       onClick={applyCustom}
                     >
-                      載入陣列
+                      {t("載入陣列")}
                     </button>
                   </div>
                   {error && (
                     <p role="alert" id="custom-error">
-                      {error}
+                      {translateSortError(error, t)}
                     </p>
                   )}
                 </div>
@@ -1447,14 +1449,14 @@ export default function App() {
 
             )}
 
-            <section className="prediction-panel" aria-label="賽前預測">
+            <section className="prediction-panel" aria-label={t("賽前預測")}>
               <div className="prediction-prompt">
                 <span className="sparkle-box">
                   <Sparkles size={18} />
                 </span>
                 <div>
-                  <h2>先猜猜，誰會更快？</h2>
-                  <p>預測誰用更少操作完成排序</p>
+                  <h2>{t("先猜猜，誰會更快？")}</h2>
+                  <p>{t("預測誰用更少操作完成排序")}</p>
                 </div>
               </div>
               <div className="prediction-options">
@@ -1473,7 +1475,7 @@ export default function App() {
                     }
                   >
                     {prediction === value && <Check size={13} />}
-                    {label}
+                    {t(label)}
                   </button>
                 ))}
               </div>
@@ -1482,15 +1484,15 @@ export default function App() {
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
                 maxLength={120}
-                placeholder="你的理由？（選填）"
-                aria-label="預測理由"
+                placeholder={t("你的理由？（選填）")}
+                aria-label={t("預測理由")}
                 disabled={predictionLocked}
               />
             </section>
 
             <section
               className="playback-panel"
-              aria-label="播放控制"
+              aria-label={t("播放控制")}
             >
               <div className="playback-main">
                 <div className="speed-control">
@@ -1498,11 +1500,11 @@ export default function App() {
                     <Gauge size={15} />
                     {t("播放速度")}
                     <span>
-                      <b>{speed}</b> 步／秒
+                      <b>{speed}</b> {t("步／秒")}
                     </span>
                   </label>
                   <div>
-                    <span>慢</span>
+                    <span>{t("慢")}</span>
                     <input
                       id="speed"
                       type="range"
@@ -1520,14 +1522,14 @@ export default function App() {
                         setSpeed(value);
                       }}
                     />
-                    <span>快</span>
+                    <span>{t("快")}</span>
                   </div>
                 </div>
                 <div className="playback-status">
                   <span className={`status-dot ${running ? "pulsing" : ""}`} />
                   {t(STATUS[race.status])}
                   <span className="step-count">
-                    STEP {format(race.tick).padStart(3, "0")}
+                    {t("步驟 {number}", { number: format(race.tick).padStart(3, "0") })}
                   </span>
                 </div>
               </div>
@@ -1546,13 +1548,13 @@ export default function App() {
                 </button>
                 <button
                   className="sound-test-button"
-                  aria-label="測試音效"
-                  title="播放測試音"
+                  aria-label={t("測試音效")}
+                  title={t("播放測試音")}
                   disabled={!sound}
                   onClick={() => audio.current?.preview()}
                 >
                   <Play size={13} />
-                  測試音效
+                  {t("測試音效")}
                 </button>
                 <div className="volume-control">
                   <label htmlFor="volume">{t("音量")}</label>
@@ -1581,21 +1583,21 @@ export default function App() {
                     }}
                   >
                     {SOUND_PRESETS.map((preset) => (
-                      <option key={preset.id} value={preset.id}>{preset.label}</option>
+                      <option key={preset.id} value={preset.id}>{t(preset.label)}</option>
                     ))}
                   </select>
                 </label>
                 <label className="audio-source">
-                  聲音來源
+                  {t("聲音來源")}
                   <select
-                    aria-label="聲音來源"
+                    aria-label={t("聲音來源")}
                     value={source}
                     onChange={(e) => {
                       audio.current?.stop();
                       setSource(e.target.value as Source);
                     }}
                   >
-                    <option value="both">雙側 · 立體聲</option>
+                    <option value="both">{t("雙側 · 立體聲")}</option>
                     {race.lanes.map((lane) => (
                       <option key={lane.algorithm} value={lane.algorithm}>
                         {laneTitle(lane)}
@@ -1605,34 +1607,34 @@ export default function App() {
                 </label>
                 <span className="audio-hint">
                   <AudioLines size={14} />
-                  數值越高，音調越高
+                  {t("數值越高，音調越高")}
                 </span>
               </div>
               {soundError && (
                 <p className="audio-error" role="status">
-                  {soundError}
+                  {t(soundError)}
                 </p>
               )}
             </section>
 
             {result ? (
-              <section className="result-panel" aria-label="競賽結果">
+              <section className="result-panel" aria-label={t("競賽結果")}>
                 <div className="result-top">
                   <div className="result-heading">
                     <span className="trophy-icon">
                       <Trophy size={24} />
                     </span>
                     <div>
-                      <div className="section-kicker">RACE COMPLETE</div>
+                      <div className="section-kicker">{t("RACE COMPLETE")}</div>
                       <h2>
                         {winnerName}
-                        <span>以操作步數計算</span>
+                        <span>{t("以操作步數計算")}</span>
                       </h2>
                     </div>
                   </div>
                   <button className="secondary-button" onClick={exportResult}>
                     <Download size={15} />
-                    匯出結果 JSON
+                    {t("匯出結果 JSON")}
                   </button>
                 </div>
                 <div className="result-comparison">
@@ -1650,45 +1652,45 @@ export default function App() {
                       </div>
                       <strong>
                         {format(l.steps)}
-                        <small> 步</small>
+                        <small> {t("步")}</small>
                       </strong>
                     </div>
                   ))}
                 </div>
                 <p className="result-message">
-                  {result.prediction
+                  {t(result.prediction
                     ? result.prediction === winner
                       ? "預測命中！"
                       : "這次結果和預測不同，再換一組資料觀察看看。"
-                    : "下次試著在開始前預測勝負。"}{" "}
-                  {result.distribution === "已排序" ||
+                    : "下次試著在開始前預測勝負。")}{" "}
+                  {t(result.distribution === "已排序" ||
                   result.distribution === "接近排序"
                     ? "已排序資料會讓部分演算法提早完成，也可能讓固定末端 pivot 的 Quick Sort 退化。"
-                    : "結果會隨資料分布與演算法策略改變，試著調整輸入，探索兩種策略的差異。"}
+                    : "結果會隨資料分布與演算法策略改變，試著調整輸入，探索兩種策略的差異。")}
                 </p>
                 {result.reason && (
                   <p className="prediction-reason">
-                    你的預測理由：{result.reason}
+                    {t("你的預測理由：{reason}", { reason: result.reason })}
                   </p>
                 )}
                 <div className="replay-control">
                   <label htmlFor="replay">
                     <RotateCcw size={14} />
-                    回看每一步
+                    {t("回看每一步")}
                     <span>
                       {race.tick} / {maxSteps}
                     </span>
                   </label>
                   <input
                     id="replay"
-                    aria-label="排序回放進度"
+                    aria-label={t("排序回放進度")}
                     type="range"
                     min="0"
                     max={maxSteps}
                     value={race.tick}
                     onChange={(e) => seek(+e.target.value)}
                   />
-                  <span>拖曳靜音回放 · 結果統計保留</span>
+                  <span>{t("拖曳靜音回放 · 結果統計保留")}</span>
                 </div>
               </section>
             ) : (
@@ -1697,22 +1699,21 @@ export default function App() {
                   <FlaskConical size={22} />
                 </span>
                 <div>
-                  <div className="section-kicker">A LITTLE EXPERIMENT</div>
-                  <h3>排序法的快慢，取決於資料嗎？</h3>
+                  <div className="section-kicker">{t("A LITTLE EXPERIMENT")}</div>
+                  <h3>{t("排序法的快慢，取決於資料嗎？")}</h3>
                   <p>
-                    試試「已排序」資料。當 pivot
-                    總是落在區間末端，快速排序也可能遇上它的最差情況。
+                    {t("試試「已排序」資料。當 pivot 總是落在區間末端，快速排序也可能遇上它的最差情況。")}
                   </p>
                 </div>
                 <button className="text-button" onClick={() => setTab("learn")}>
-                  探索原理
+                  {t("探索原理")}
                   <ArrowRight size={15} />
                 </button>
               </section>
             )}
             <p className="fairness-note">
               <Info size={13} />
-              此處比較操作步數。播放時間包含視覺化延遲，不能代表演算法實際執行效能。
+              {t("此處比較操作步數。播放時間包含視覺化延遲，不能代表演算法實際執行效能。")}
             </p>
             </>
             )}
@@ -1723,30 +1724,30 @@ export default function App() {
         <span className="footer-brand">
           sortarena<span>.</span>
         </span>
-        <p>把抽象變具體，把學習變有趣。</p>
+        <p>{t("把抽象變具體，把學習變有趣。")}</p>
         <span>
-          BUILT FOR CURIOSITY <Sparkles size={12} />
+          {t("為好奇心而做")} <Sparkles size={12} />
         </span>
       </footer>
       {tab === "arena" && battleMode === "duel" &&
         !controlsVisible &&
         (running || race.status === "paused") && (
-          <aside className="floating-playback" aria-label="浮動播放控制">
+          <aside className="floating-playback" aria-label={t("浮動播放控制")}>
             <span>
               <span className="status-dot" />
-              STEP {format(race.tick).padStart(3, "0")}
+              {t("步驟 {number}", { number: format(race.tick).padStart(3, "0") })}
             </span>
             <button
               onClick={togglePlay}
-              aria-label={running ? "暫停播放" : "繼續播放"}
+              aria-label={t(running ? "暫停播放" : "繼續播放")}
             >
               {running ? <Pause size={15} /> : <Play size={15} />}
-              {running ? "暫停" : "繼續"}
+              {t(running ? "暫停" : "繼續")}
             </button>
             <button
               onClick={singleStep}
               disabled={race.status !== "paused"}
-              aria-label="浮動單步執行"
+              aria-label={t("浮動單步執行")}
             >
               <SkipForward size={15} />
               {t("單步")}
@@ -1791,12 +1792,12 @@ export default function App() {
         <div>
           <h2 id="help-title">
             <Keyboard size={20} />
-            鍵盤快捷鍵
+            {t("鍵盤快捷鍵")}
           </h2>
           <button
             autoFocus
             className="icon-button"
-            aria-label="關閉快捷鍵說明"
+            aria-label={t("關閉快捷鍵說明")}
             onClick={() => setHelpOpen(false)}
           >
             <X size={19} />
@@ -1804,17 +1805,17 @@ export default function App() {
         </div>
         <p>
           <kbd>Space</kbd>
-          <span>開始、暫停或繼續競賽</span>
+          <span>{t("開始、暫停或繼續競賽")}</span>
         </p>
         <p>
           <kbd>→</kbd>
-          <span>暫停時，兩側各前進一步</span>
+          <span>{t("暫停時，兩側各前進一步")}</span>
         </p>
         <p>
           <kbd>Tab</kbd>
-          <span>依序移動到各個控制項</span>
+          <span>{t("依序移動到各個控制項")}</span>
         </p>
-        <small>輸入欄位保留原本行為；按鈕上的空白鍵會啟動該按鈕。</small>
+        <small>{t("輸入欄位保留原本行為；按鈕上的空白鍵會啟動該按鈕。")}</small>
       </dialog>
     </div>
   );

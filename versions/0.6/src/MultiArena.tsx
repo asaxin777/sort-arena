@@ -1,4 +1,4 @@
-import { useLanguage } from "./language";
+import { translateSortError, useLanguage } from "./language";
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, Layers3, Pause, Play, RotateCcw, Volume2, VolumeX } from "lucide-react";
 import { ALGORITHMS, ALGORITHM_IDS, generateData, type Algorithm, type Distribution, type SortEvent } from "./engine";
@@ -33,11 +33,11 @@ const MiniTile = memo(function MiniTile({ entry, chart, winner }: {
   }, [chart, lane]);
 
   return (
-    <div className="matrix-tile" data-group={group?.short} data-done={lane.done} data-winner={winner}>
+    <div className="matrix-tile" data-group={group ? t(group.short) : undefined} data-done={lane.done} data-winner={winner}>
       <canvas ref={ref} width={240} height={112} role="img"
         data-chart={chart.view}
         data-values={lane.values.join(",")}
-        aria-label={`${laneTitle(lane)} · ${group?.label} · ${lane.steps} 步`} />
+        aria-label={`${laneTitle(lane)} · ${group ? `${t(group.label)} · ` : ""}${lane.steps} ${t("步")}`} />
       <div className="matrix-tile-meta">
         <span>{group?.short}</span>
         <strong>{lane.steps}{lane.done && <Check size={10} aria-label={t("已完成")} />}</strong>
@@ -79,7 +79,7 @@ export function MultiArena({ program, chart, audio, sound, preset, volume, toggl
   const usesCustom = algorithms.includes("custom");
   const compilation = useMemo(() => program && usesCustom ? { program, inputs } : null, [inputs, program, usesCustom]);
   const [compiled, setCompiled] = useState<{
-    compilation: NonNullable<typeof compilation>; tapes?: SortEvent[][]; error?: string;
+    compilation: NonNullable<typeof compilation>; tapes?: SortEvent[][]; error?: { distribution: string; detail: string };
   } | null>(null);
   const ready = !compilation || (compiled?.compilation === compilation && !!compiled.tapes);
   const compileError = compiled?.compilation === compilation ? compiled?.error : undefined;
@@ -91,13 +91,13 @@ export function MultiArena({ program, chart, audio, sound, preset, volume, toggl
       try {
         return (await runCustomSort(compilation.program.code, input, controller.signal)).tape;
       } catch (cause) {
-        throw new Error(`${t(group.label)}：${cause instanceof Error ? cause.message : String(cause)}`);
+        throw { distribution: group.label, detail: cause instanceof Error ? cause.message : String(cause) };
       }
     })).then(tapes => {
       if (!controller.signal.aborted) setCompiled({ compilation, tapes });
     }).catch(error => {
       if (!controller.signal.aborted) {
-        setCompiled({ compilation, error: error.message });
+        setCompiled({ compilation, error });
         controller.abort();
       }
     });
@@ -217,20 +217,20 @@ export function MultiArena({ program, chart, audio, sound, preset, volume, toggl
   }
 
   return (
-    <section ref={arena} className="matrix-arena" aria-label="多人比較競技場">
+    <section ref={arena} className="matrix-arena" aria-label={t("多人比較競技場")}>
       <div className="matrix-controls">
         <div className="matrix-heading">
           <h1><Layers3 size={17} /> {t("多人比較")}</h1>
-          <span role="status">{isRunning || status === "paused" ? `完成 ${finished} / ${entries.length}` :
-            status === "done" ? `全部完成 · ${entries.length} 場` : `${selected.length} 種演算法 × ${groups.length} 組資料`}</span>
+          <span role="status">{isRunning || status === "paused" ? t("完成 {finished} / {total}", { finished, total: entries.length }) :
+            status === "done" ? t("全部完成 · {total} 場", { total: entries.length }) : t("{algorithms} 種演算法 × {groups} 組資料", { algorithms: selected.length, groups: groups.length })}</span>
         </div>
         <div className="matrix-transport">
           <button type="button" className={`play-button ${isRunning ? "is-running" : ""}`} onClick={toggleRace} disabled={!ready}>
             {isRunning ? <Pause size={16} /> : <Play size={16} />}
             {t(isRunning ? "暫停比較" : status === "paused" ? "繼續比較" : status === "done" ? "重新比較" : "開始比較")}
           </button>
-          <button type="button" className="icon-button" aria-label="重置多人比較" onClick={reset}><RotateCcw size={16} /></button>
-          <button type="button" className="icon-button" aria-label="多人排序音效" aria-pressed={sound} onClick={toggleSound}>
+          <button type="button" className="icon-button" aria-label={t("重置多人比較")} onClick={reset}><RotateCcw size={16} /></button>
+          <button type="button" className="icon-button" aria-label={t("多人排序音效")} aria-pressed={sound} onClick={toggleSound}>
             {sound ? <Volume2 size={17} /> : <VolumeX size={17} />}
           </button>
           <BattleVideoButton onClick={() => setExportOpen(true)} disabled={!ready} />
@@ -238,18 +238,18 @@ export function MultiArena({ program, chart, audio, sound, preset, volume, toggl
       </div>
 
       <details className="matrix-settings">
-        <summary><span>{t("比較設定")}</span><span>{size} 個元素 · {seed}</span><ChevronDown size={13} /></summary>
+        <summary><span>{t("比較設定")}</span><span>{t("{count} 個元素", { count: size })} · {seed}</span><ChevronDown size={13} /></summary>
         <div className="matrix-config">
           <fieldset disabled={isRunning}>
-            <legend>演算法</legend>
-            <button className="text-button" type="button" onClick={() => { reset(); setAlgorithms(ALGORITHM_IDS); }}>全選八種</button>
+            <legend>{t("演算法")}</legend>
+            <button className="text-button" type="button" onClick={() => { reset(); setAlgorithms(ALGORITHM_IDS); }}>{t("全選八種")}</button>
             <div className="matrix-checks">{available.map(id => (
               <label key={id}><input type="checkbox" checked={algorithms.includes(id)}
                 disabled={algorithms.includes(id) ? algorithms.length === 2 : algorithms.length === 8} onChange={() => toggleAlgorithm(id)} />
                 {id === "custom" ? program?.name : ALGORITHMS[id].name}
               </label>
             ))}</div>
-            {program && <p className="matrix-note">最多選八種。若已滿，取消一種內建演算法後可勾選自訂席位。</p>}
+            {program && <p className="matrix-note">{t("最多選八種。若已滿，取消一種內建演算法後可勾選自訂席位。")}</p>}
           </fieldset>
           <fieldset disabled={isRunning}>
             <legend>{t("資料分布")}</legend>
@@ -257,7 +257,7 @@ export function MultiArena({ program, chart, audio, sound, preset, volume, toggl
             <div className="matrix-checks">{DATASETS.map(group => (
               <label key={group.id}><input type="checkbox" checked={groups.includes(group.id)}
                 disabled={groups.length === 1 && groups.includes(group.id)} onChange={() => toggleDataset(group)} />
-                {group.label}
+                {t(group.label)}
               </label>
             ))}</div>
           </fieldset>
@@ -269,7 +269,7 @@ export function MultiArena({ program, chart, audio, sound, preset, volume, toggl
             </label>
             <label>{t("播放速度")}
               <select value={speed} onChange={event => setSpeed(+event.target.value)}>
-                {[30, 60, 90, 180, 300].map(value => <option key={value} value={value}>{value} 步／秒</option>)}
+                {[30, 60, 90, 180, 300].map(value => <option key={value} value={value}>{value} {t("步／秒")}</option>)}
               </select>
             </label>
             <label>{t("圖表")}
@@ -281,14 +281,14 @@ export function MultiArena({ program, chart, audio, sound, preset, volume, toggl
               onClick={() => {
                 reset();
                 setSeed(`MATRIX-${crypto.getRandomValues(new Uint32Array(1))[0].toString(36).toUpperCase()}`);
-              }}>換一組資料</button>
+              }}>{t("換一組資料")}</button>
           </div>
         </div>
       </details>
 
-      {compileError && <p className="custom-race-error" role="alert">自訂演算法無法參賽。{compileError}</p>}
-      {!ready && !compileError && <p className="custom-race-status" role="status">正在執行自訂演算法…</p>}
-      {ready && <div className="matrix-grid" aria-label="演算法比較矩陣">
+      {compileError && <p className="custom-race-error" role="alert">{t("自訂演算法無法參賽。")}{" "}{t(compileError.distribution)}: {translateSortError(compileError.detail, t)}</p>}
+      {!ready && !compileError && <p className="custom-race-status" role="status">{t("正在執行自訂演算法…")}</p>}
+      {ready && <div className="matrix-grid" aria-label={t("演算法比較矩陣")}>
         {selected.map((algorithm, index) => (
           <article className="matrix-card" key={algorithm} aria-label={algorithm === "custom" ? program?.name : ALGORITHMS[algorithm].name}>
             <h2>{algorithm === "custom" ? program?.name : ALGORITHMS[algorithm].name}</h2>
@@ -301,7 +301,7 @@ export function MultiArena({ program, chart, audio, sound, preset, volume, toggl
           </article>
         ))}
       </div>}
-      <p className="matrix-note">每格顯示操作步數。同組資料使用相同輸入，完成後標出該組步數最少者。</p>
+      <p className="matrix-note">{t("每格顯示操作步數。同組資料使用相同輸入，完成後標出該組步數最少者。")}</p>
       {exportOpen && (
         <VideoStudio entries={base} seed={seed} chart={options} sound={sound}
           preset={preset} volume={volume} onClose={() => setExportOpen(false)} />

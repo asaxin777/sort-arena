@@ -89,7 +89,7 @@ export function VideoStudio({ entries, seed, chart, sound, preset, volume, onClo
     <dialog ref={dialog} className="video-studio" aria-labelledby="video-title" onClose={onClose}>
       <header>
         <h2 id="video-title"><Film size={20} /> {t("影片工作室")}</h2>
-        <button className="icon-button" aria-label="關閉影片工作室" onClick={() => dialog.current?.close()}>
+        <button className="icon-button" aria-label={t("關閉影片工作室")} onClick={() => dialog.current?.close()}>
           <X size={18} />
         </button>
       </header>
@@ -106,7 +106,7 @@ export function VideoStudio({ entries, seed, chart, sound, preset, volume, onClo
         <label>
           {t("影片長度")}
           <select value={lengthPreset} disabled={busy} onChange={event => setLengthPreset(event.target.value)}>
-            {[3, 5, 10, 15, 20, 25, 30].map(value => <option key={value} value={value}>{value} 秒</option>)}
+            {[3, 5, 10, 15, 20, 25, 30].map(value => <option key={value} value={value}>{t("{count} 秒", { count: value })}</option>)}
             <option value="custom">{t("自訂秒數")}</option>
           </select>
         </label>
@@ -124,9 +124,9 @@ export function VideoStudio({ entries, seed, chart, sound, preset, volume, onClo
         </label>
         <label>{t("畫素")}
           <select aria-label={t("畫素")} value={resolution} disabled={busy} onChange={event => setResolution(event.target.value as VideoResolution)}>
-            <option value="small">低 · 360p</option>
-            <option value="medium">中 · 540p</option>
-            <option value="high">高 · 1280 px（原版）</option>
+            <option value="small">{t("低 · 360p")}</option>
+            <option value="medium">{t("中 · 540p")}</option>
+            <option value="high">{t("高 · 1280 px（原版）")}</option>
           </select>
         </label>
         <span className="video-dimensions">{portrait ? short : wide} × {portrait ? wide : short} px</span>
@@ -135,12 +135,12 @@ export function VideoStudio({ entries, seed, chart, sound, preset, volume, onClo
       <label className="video-audio">
         <input type="checkbox" checked={audio} disabled={busy} onChange={event => setAudio(event.target.checked)} />
         {t("加入排序音效")}
-        {entries.length > 2 && <small>（第一組資料的前兩種演算法）</small>}
+        {entries.length > 2 && <small>{t("（第一組資料的前兩種演算法）")}</small>}
       </label>
       {audio && <div className="video-sound-options">
         <label>{t("影片音效風格")}
           <select value={videoPreset} disabled={busy} onChange={event => setVideoPreset(event.target.value as SoundPreset)}>
-            {SOUND_PRESETS.map(option => <option key={option.id} value={option.id}>{option.label}</option>)}
+            {SOUND_PRESETS.map(option => <option key={option.id} value={option.id}>{t(option.label)}</option>)}
           </select>
         </label>
         <label>{t("影片音量")} {videoVolume}%
@@ -151,16 +151,16 @@ export function VideoStudio({ entries, seed, chart, sound, preset, volume, onClo
       </div>}
       {busy && (
         <div className="video-progress" role="status" aria-live="off">
-          <progress value={progress} max={1} aria-label="影片生成進度" />
+          <progress value={progress} max={1} aria-label={t("影片生成進度")} />
           <span>{Math.round(progress * 100)}%</span>
         </div>
       )}
-      {!supported && <p role="status">這個瀏覽器目前無法生成影片。</p>}
-      {chart.view === "photo" && !chart.photo && <p role="status">請等待圖片載入，或選擇一張其他圖片。</p>}
-      {error && <p className="studio-error" role="alert">{error}</p>}
+      {!supported && <p role="status">{t("這個瀏覽器目前無法生成影片。")}</p>}
+      {chart.view === "photo" && !chart.photo && <p role="status">{t("請等待圖片載入，或選擇一張其他圖片。")}</p>}
+      {error && <p className="studio-error" role="alert">{t(error)}</p>}
       {video && (
         <div className="video-result">
-          <video src={video.url} controls playsInline aria-label="排序影片預覽" />
+          <video src={video.url} controls playsInline aria-label={t("排序影片預覽")} />
           <a className="studio-download" href={video.url} download={video.name}><Download size={16} /> {t("下載影片")}</a>
         </div>
       )}
