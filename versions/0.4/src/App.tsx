@@ -36,7 +36,7 @@ import { VisualChart } from "./VisualChart";
 import { VisualControls } from "./VisualControls";
 import { VideoStudio } from "./VideoStudio";
 import { decodePhoto, PALETTES, parsePalette, type ChartOptions, type Palette as ChartPalette, type PaletteMode, type ViewMode } from "./visuals";
-import { SOUND_PRESETS, SortAudio, type SoundPreset } from "./audio";
+import { DEFAULT_SOUND_VOLUME, MAX_SOUND_VOLUME, SOUND_PRESETS, SortAudio, type SoundPreset } from "./audio";
 
 type Status = "idle" | "running" | "paused" | "completed";
 type Source = "both" | Algorithm;
@@ -509,7 +509,7 @@ export default function App() {
     return SOUND_PRESETS.find((preset) => preset.id === saved)?.id ?? "classic";
   });
   const [soundError, setSoundError] = useState("");
-  const [volume, setVolume] = useState(25);
+  const [volume, setVolume] = useState(DEFAULT_SOUND_VOLUME);
   const [theme, setTheme] = useState<ThemeId>(() => {
     const saved = readPreference("sort-arena-theme");
     return saved && isThemeId(saved) ? saved : "classic";
@@ -1408,7 +1408,7 @@ export default function App() {
                     aria-label="音量"
                     type="range"
                     min="0"
-                    max="100"
+                    max={MAX_SOUND_VOLUME}
                     value={volume}
                     onChange={(e) => {
                       setVolume(+e.target.value);

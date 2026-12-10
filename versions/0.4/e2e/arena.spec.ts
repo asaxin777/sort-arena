@@ -235,7 +235,11 @@ test('使用者可以開啟音效、調整音量和來源，再靜音而不中�
     };
   });
   await loadCustom(page);
-  await setRange(page.getByLabel('音量', { exact: true }), 12);
+  const volume = page.getByLabel('音量', { exact: true });
+  await expect(volume).toHaveValue('55');
+  await expect(volume).toHaveAttribute('max', '150');
+  await setRange(volume, 150);
+  await page.getByLabel('音效風格').selectOption('laser');
   await page.getByLabel('聲音來源', { exact: true }).selectOption('quick');
   const sound = page.getByRole('button', { name: '排序音效' });
   await sound.click();
@@ -304,7 +308,7 @@ test('手機版頁首可跨頁切換節慶主題，並保留主題與音效風�
   await page.getByRole('button', { name: '實驗場', exact: true }).click();
 
   const preset = page.getByLabel('音效風格');
-  await expect(preset.locator('option')).toHaveCount(6);
+  await expect(preset.locator('option')).toHaveCount(14);
   await preset.selectOption('arcade');
   await page.reload();
   await expect(theme).toHaveValue('aurora');
